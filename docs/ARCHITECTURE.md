@@ -4,7 +4,7 @@ How Bibliotheka is put together: the processes that run, how a file on disk
 becomes a searchable, tagged, recommendable entry, where everything is stored,
 and how the interface talks to it. For what the app does from a reader's point
 of view see the [README](../README.md); for how it got here, the
-[development plan](../DEVELOPMENT_PLAN.md).
+[development plan](./DEVELOPMENT_PLAN.md).
 
 - [Principles](#principles)
 - [System overview](#system-overview)
@@ -86,7 +86,7 @@ flowchart LR
 ```
 
 | Process | What it is | Why it is separate |
-|---|---|---|
+| --- | --- | --- |
 | **Server** (`server/index.js`) | Express 5 API, static UI, background task manager. Runs as the launchd agent `com.khodjayevb.bibliotheka`, plain `node` | Always on, so new books are ingested whether or not a window is open |
 | **Worker threads** (`bookProcessorPool` → `bookProcessorWorker`) | pdf-parse, ePUB parsing and pdf.js page extraction | Parsing a large PDF blocks for seconds; on the main thread every API request queued behind it |
 | **OCR child** (`ocrChild.js`) | One scanned book per process, started under `nice -n 15` | Minutes of CPU per book and days of backlog; the kernel gives it only spare time, and a crash costs one book |
@@ -96,7 +96,7 @@ flowchart LR
 
 ## Repository layout
 
-```
+```text
 Bibliotheka/
 ├── server/
 │   ├── index.js               Express app: security, routes, /pdf, static UI, logging
@@ -132,7 +132,7 @@ Bibliotheka/
 ├── launchd/                   The always-on agent definition
 ├── public/thumbnails/         Generated covers (served at /thumbnails)
 ├── data/                      librarian.db, test copies, data/models/ (embedding model)
-└── docs/                      This file and the page-search notes
+└── docs/                      This file, the development plan, page-search notes
 ```
 
 ## The server
@@ -158,7 +158,7 @@ be 99.8% of the log.
 ### API
 
 | Mount | Router | Purpose | Main endpoints |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `/api/books` | `books.js` | Catalogue | `GET /` (filters: `search`, `tags`, `author`, `language`, `fileType`, `kind`, `series`, `sortBy`, `limit`), `GET /:id`, `PUT /:id`, `DELETE /:id`, `GET /series`, `GET /sections`, `DELETE /bulk/delete`, `POST/DELETE /bulk/tags`, `PUT /bulk/update`, `POST /:id/enrich`, `POST /:id/thumbnail` |
 | `/api/scan` | `scan.js` | Manual scan of both folders, watcher control | `POST /`, `GET /config`, `POST /watch/start` |
 | `/api/process` | `process.js` | Re-run metadata extraction | `POST /book/:id`, `POST /batch` |
@@ -182,7 +182,7 @@ be 99.8% of the log.
 `server/services/libraryFolders.js` is the one place that knows the folders:
 
 | Kind | Folder | Default |
-|---|---|---|
+| --- | --- | --- |
 | `book` | `BOOKS_FOLDER` | `/Volumes/Storage/Books` |
 | `magazine` | `MAGAZINES_FOLDER` | `/Volumes/Storage/Magazines` |
 
@@ -202,6 +202,7 @@ reclassified at the same time. Moving the magazines folder therefore needs no
 migration.
 
 What magazines skip:
+
 - The Open Library and Google Books lookups. Asked about an issue, those
   services answer with whichever book shares a word of its title.
 - Difficulty profiling.
@@ -241,7 +242,7 @@ finds more work schedules itself again a second later instead of waiting out
 its interval.
 
 | Task | Interval (first run) | Batch | What it does |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | File watcher | live | — | chokidar on both folders; adds new files, removes deleted ones. Ignores removals while a folder is unmounted, so an unplugged drive doesn't empty the library |
 | Scan | hourly (at start) | all | Walks both folders for files the watcher missed |
 | Process | 30 s | 10, on `PROCESSOR_WORKERS`=2 threads | Covers and metadata extraction for new rows |
@@ -278,7 +279,7 @@ erDiagram
 ```
 
 | Group | Tables | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Catalogue | `books` | One row per file. Identity is `file_path` (unique). Also `file_hash`, `kind`, `series`, extracted metadata (`title`, `author`, `language`, `isbn`, `publisher`, `publication_year`, `description`, `page_count`, `pdf_type`), processing state (`thumbnail_path`, `indexed_at`, `ocr_status`, `adult_checked`, `is_adult`, `needs_review`) |
 | Organisation | `tags`, `book_tags`, `collections`, `book_collections`, `categories`, `book_categories` | Tags come from a fixed vocabulary of 83 subjects. Collections are shared by books and magazines |
 | Reading | `reading_progress`, `book_notes`, `user_preferences` | Progress is saved by the reader as pages turn |
@@ -294,7 +295,7 @@ EXISTS`. Columns added later are applied by `ALTER TABLE` checks at startup.
 ## Search
 
 | Layer | Where | How |
-|---|---|---|
+| --- | --- | --- |
 | Grid filter | Client (`App.jsx`) | The whole section is loaded once (up to 100,000 rows); search box, tags (all must match), author, type, language, sort and the adult preference filter in memory |
 | Ask (header) | `queryInterpreter.js` | The local model turns "russian books about business added recently" into those filters, shown so they can be adjusted |
 | Full text | `enhancedSearchService.js` | FTS5 over `pages_fts`, joined to `books`; hits by page with snippets, occurrence counts and a per-book heatmap |
@@ -311,7 +312,7 @@ error.
 Every model call goes through `ollamaClient.js`:
 
 | Method | Ollama API | Use |
-|---|---|---|
+| --- | --- | --- |
 | `generateJSON(prompt, schema)` | `/api/generate`, `format: schema` | Tagging, adult check, profiles, Q&A, interpretation: output constrained to a JSON schema, so it always parses |
 | `generateText(prompt)` | `/api/generate` | Summaries |
 | `chat(messages, {format})` | `/api/chat` | The chat's "understand" step |
@@ -322,7 +323,7 @@ budget thinking) and return `null` instead of throwing when Ollama is down.
 Availability is probed with a 3-second request and cached for a minute.
 
 | Task | Model | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Tagging | `OLLAMA_MODEL` (qwen3.6:35b-a3b) | Up to 3 tags from the vocabulary; aliases fold near-misses ("postgres" → `databases`). Misses go to `OLLAMA_TAG_FALLBACK_MODEL`; without Ollama, keyword tagging |
 | Adult check | `OLLAMA_ADULT_MODEL` (gemma3:4b), verified by `OLLAMA_VERIFY_MODEL` | Hiding a book is a visible mistake, so a flag needs both models to agree |
 | Ask a book | `OLLAMA_MODEL` | Retrieves the book's best-matching pages by FTS5. Answers only from them, citing pages; a cited page that wasn't retrieved is dropped; says "not answered by this book" otherwise |
@@ -344,7 +345,8 @@ language, tags, description and its opening pages (pages 1–15, up to 6,000
 characters: contents, preface, "who this book is for"). The model returns:
 
 - `level` 1–5: first contact, beginner, intermediate, advanced, expert/internals
-- `kind`: intro, tutorial, practical, reference, cookbook, deep-dive, internals, or other
+- `kind`: intro, tutorial, practical, reference, cookbook, deep-dive,
+  internals, or other
 - `audience`, `prerequisites`, `topics` and a one-line `summary`, all in English
 
 The prompt is calibrated with anchors such as "Первое знакомство" → 1 and
@@ -420,7 +422,7 @@ A chip opens the book's details over the chat.
 React 19 with no router: `App.jsx` holds the view state and passes it down.
 
 | State | Meaning |
-|---|---|
+| --- | --- |
 | `section` | `book` or `magazine` |
 | `selectedCollection` | `null` (everything in the section), `'recently-added'`, `'currently-reading'`, `'series:<title>'` (one magazine), or a collection id (shared, either kind) |
 | filters, sort, search | Applied in memory to the loaded section |
@@ -433,7 +435,7 @@ Without that, a slow request for 5,000 books could finish after a fast one for
 pick up books added in the background.
 
 | Component | Role |
-|---|---|
+| --- | --- |
 | `CollectionsSidebar` | Books (All, Recently Added, Currently Reading), Magazines (the same, plus a filterable list of titles), Collections (create, suggest, add selection). Section counts and titles refresh every minute |
 | `BookCard` | Cover, badges (New, Unscanned, Scan, Untagged, No text), magazine name for issues, hover Delete, selection checkbox |
 | `BookDetailModal` | Metadata and editing, Delete, tags, collections, summary, Ask this book, Similar Books, open or read |
@@ -493,7 +495,7 @@ same path.
 `.env` (template: `.env.example`), loaded by `dotenv` before anything else.
 
 | Setting | Default | Effect |
-|---|---|---|
+| --- | --- | --- |
 | `BOOKS_FOLDER` | `/Volumes/Storage/Books` | Books |
 | `MAGAZINES_FOLDER` | `/Volumes/Storage/Magazines` | Magazines (optional) |
 | `PORT`, `HOST` | `3001`, `127.0.0.1` | Where the server listens |
@@ -534,7 +536,8 @@ same path.
 - **CI** (`.github/workflows/ci.yml`) runs on every push to `main`/`develop`
   and on PRs:
   1. On Node 22 with npm 11 (the version that writes the lockfile): `npm ci`,
-     tests, build, and `npm audit --audit-level=high`.
+     tests, the docs lint (`npm run lint:md`), build, and
+     `npm audit --audit-level=high`.
   2. Electron packages for macOS, Windows and Linux.
   3. On `main`, a draft GitHub release.
 

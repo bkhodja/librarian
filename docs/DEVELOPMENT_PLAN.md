@@ -116,7 +116,7 @@ Apple Vision / Tesseract.js OCR · Ollama (`qwen3.6:35b-a3b`, `gemma3:4b`) ·
 GitHub Actions.
 
 How the pieces fit — processes, pipeline, background tasks, data model, AI,
-interface — is in [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), which is
+interface — is in [ARCHITECTURE.md](./ARCHITECTURE.md), which is
 kept current. This plan records how it got there.
 
 ---
@@ -263,7 +263,8 @@ kept current. This plan records how it got there.
 - [x] **Collection management enhancements**
   - [x] Add/remove books from collections in BookDetailModal
   - [x] Collection refresh on changes
-  - [x] Fix thumbnail preservation issue (collections showed no covers; fixed in Phase 16)
+  - [x] Fix thumbnail preservation issue (collections showed no covers;
+        fixed in Phase 16)
 
 ### Phase 10: Background OCR Processing ✅ COMPLETE
 
@@ -404,7 +405,7 @@ opinion where one is worth having.
 - [x] **Smart collections** — shelves proposed from the tag distribution
 - [x] **Summaries moved off the paid API**; `@anthropic-ai/sdk` removed
 
-**Metadata repair with the model**
+#### Metadata repair with the model
 
 - [x] 66 run-together titles restored — `architectingpowerbisolutionsinmicrosoftfabric`
       to `Architecting Power BI Solutions in Microsoft Fabric`
@@ -412,7 +413,7 @@ opinion where one is worth having.
 - [x] Guarded by letter-for-letter comparison and a second model's agreement;
       34 were left alone because the answer did not pass
 
-**Correctness**
+#### Correctness
 
 - [x] Saving a book no longer fails and wipes its tags (names sent where ids
       were expected; the update was not transactional)
@@ -422,7 +423,7 @@ opinion where one is worth having.
 - [x] Filter selections no longer drift when the option list changes
 - [x] The tagging sweep no longer re-processes books it cannot classify
 
-**Groundwork**
+#### Groundwork
 
 - [x] `DATABASE_PATH` is honoured, so destructive work can run against a copy
 - [x] `npm run db:test` makes a trimmed, throwaway copy
@@ -438,7 +439,7 @@ its full text without anyone asking, and the app cannot be taken down by
 a bad file. Started from one report — "if we download many books this app
 hangs, I am not seeing thumbnails" — which turned out to be a crash.
 
-**The crash**
+#### The crash
 
 - [x] Two thumbnail jobs for one book — the watcher's and the periodic
       sweep's — shared a temp file; pdf2pic `statSync`s it from a raw
@@ -451,7 +452,7 @@ hangs, I am not seeing thumbnails" — which turned out to be a crash.
       Node 22 — and a rewritten file gets its cover and review flag reset
 - [x] 773 books that had been waiting since the crash ingested with covers
 
-**The service**
+#### The service
 
 - [x] `launchd/com.khodjayevb.bibliotheka.plist`: KeepAlive, Homebrew on
       PATH for gm/gs, logs under `logs/`. `npm run ui` starts the window
@@ -462,7 +463,7 @@ hangs, I am not seeing thumbnails" — which turned out to be a crash.
 - [x] Unmounting the drive fires `unlink` per file; deletions are ignored
       while the books root is missing, or the library would have emptied
 
-**Coverage**
+#### Coverage
 
 - [x] **Collections showed no covers** — the endpoint returned bare rows and
       the card reads `thumbnail_url`; one `decorateBooks()` for every
@@ -485,7 +486,7 @@ hangs, I am not seeing thumbnails" — which turned out to be a crash.
 - [x] **`Untagged` and `No text` badges** on the card, self-limiting like
       `New` and `Scan`: they mark the stragglers, not the norm
 
-**The model**
+#### The model
 
 - [x] `qwen3.6:35b-a3b` is the default. Measured on one book: gemma3:4b
       summarised in 8.9s but credited the subtitle as the author and cited
@@ -496,14 +497,14 @@ hangs, I am not seeing thumbnails" — which turned out to be a crash.
       (`OLLAMA_ADULT_MODEL`) so the big model is woken by a yes rather than
       verifying itself
 
-**Deleting actually deletes**
+#### Deleting actually deletes
 
 - [x] Every delete — single, bulk, merge, remove duplicate — removed only
       the row; with the hourly rescan the file came back as a new book
       within the hour. One removal now moves the file to the Trash (the
       volume's `.Trashes`, where the Finder puts it), then the row and cover
 
-**Find Duplicates finds them**
+#### Find Duplicates finds them
 
 - [x] Files are digested (SHA-256) on ingest, in the worker, and the
       library backfilled — 93GB in about eight minutes. Two copies of one
@@ -516,14 +517,14 @@ hangs, I am not seeing thumbnails" — which turned out to be a crash.
 - [x] 112s → 3s: titles normalised once, an early-exit Levenshtein, and the
       author comparison only for pairs whose titles already match
 
-**The app is always there**
+#### The app is always there
 
-- [x] The agent serves the built UI from `dist/`, so http://localhost:3001
+- [x] The agent serves the built UI from `dist/`, so <http://localhost:3001>
       is the library whenever the Mac is on — no Vite, no Electron, the
       same arrangement as pdf-grabber's dashboard on :8765. Safari's Add to
       Dock gives it an icon and a window. `npm run ui` stays for development
 
-**Locked down**
+#### Locked down
 
 Always on made an old hole matter: `/pdf` served any file on the disk by
 absolute path, and wildcard CORS let any website open in the browser read
@@ -543,7 +544,7 @@ A conversation with the library: "I want to read books on PostgreSQL" is
 answered with a reading path through the books on the shelf, starting with
 the easiest and saying why each next book follows.
 
-**Knowing how hard a book is**
+#### Knowing how hard a book is
 
 - [x] Nothing recorded difficulty, and half the books have no description.
       `bookProfiler` has the local model read each book's details and opening
@@ -558,7 +559,7 @@ the easiest and saying why each next book follows.
       re-profiles. A book the model cannot read is recorded and not retried
 - [x] `scripts/profile-books.js` profiles on demand
 
-**The chat**
+#### The chat
 
 - [x] Each turn: the model restates the question as searches in English and
       Russian; semantic search and a title/description word match (stemmed,
@@ -611,8 +612,8 @@ A second section beside Books, fed from `MAGAZINES_FOLDER`
 ## Database Schema and API
 
 Both are described, as they are now, in
-[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#data-model) (tables, what each
-holds, how they relate) and [there](./docs/ARCHITECTURE.md#api) (every router
+[ARCHITECTURE.md](./ARCHITECTURE.md#data-model) (tables, what each
+holds, how they relate) and [there](./ARCHITECTURE.md#api) (every router
 and its main endpoints). The versions that used to live here had drifted from
 the code — a `content` column that no longer exists, endpoints that were never
 built — so they were replaced by the link rather than kept in two places.
@@ -698,7 +699,7 @@ built — so they were replaced by the link rather than kept in two places.
 - No keys, no per-token cost, nothing leaves the machine
 - Schema-constrained output (`format`) makes every reply parse
 - One model for every task stays loaded; more in
-  [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#design-decisions)
+  [ARCHITECTURE.md](./ARCHITECTURE.md#design-decisions)
 
 ### Why pdf2pic + GraphicsMagick?
 
@@ -713,7 +714,7 @@ built — so they were replaced by the link rather than kept in two places.
 
 ### Code Structure
 
-See [Repository layout](./docs/ARCHITECTURE.md#repository-layout). In short:
+See [Repository layout](./ARCHITECTURE.md#repository-layout). In short:
 one router per `/api/*` area, one concern per service file, all background
 work in `backgroundTaskManager.js`, and every model call through
 `ollamaClient.js`.
@@ -847,7 +848,7 @@ work in `backgroundTaskManager.js`, and every model call through
 
 ### 2026-10-01 - Phase 16 - The App at localhost:3001
 
-- **The always-on backend serves the UI**: http://localhost:3001 is the
+- **The always-on backend serves the UI**: <http://localhost:3001> is the
   library with nothing started by hand.
 - **`/pdf` confined to the books folder** — it served any file on the disk,
   readable by any website through wildcard CORS. Other origins now get a
@@ -904,7 +905,6 @@ work in `backgroundTaskManager.js`, and every model call through
 - **Test database tooling** so destructive work never runs against the library.
 - **Stored schema repaired**; VACUUM works again.
 
-
 ### 2026-04-02 - Phase 14 - AI-Powered Summaries
 
 - ✅ **Phase 14 Complete**: AI-powered book summarization
@@ -960,7 +960,8 @@ work in `backgroundTaskManager.js`, and every model call through
   - Real-time filtering updates
 - **Auto-Tagging Suggestions**:
   - Created autoTagger service with intelligent content analysis
-  - ~200+ keywords across categories (programming, web, database, AI, science, mathematics, etc.)
+  - ~200+ keywords across categories (programming, web, database, AI,
+    science, mathematics, etc.)
   - Analyzes book title, metadata, and content for tag suggestions
   - API endpoints: GET /api/auto-tags/suggestions/:bookId, POST /api/auto-tags/apply/:bookId
   - UI integration in BookDetailModal with purple "Suggest" button

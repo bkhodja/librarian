@@ -111,7 +111,7 @@ they are unavailable and tagging falls back to keyword matching.
 
 ## Architecture at a glance
 
-```
+```text
  Browser (:3001) / Electron ──REST + SSE──▶ Express server  (launchd agent, always on)
                                               ├─ Background tasks: watcher, scans, covers, metadata,
                                               │   page text, OCR (nice'd child), tags, embeddings, profiles
@@ -123,9 +123,9 @@ they are unavailable and tagging falls back to keyword matching.
 ```
 
 | Layer | Technology |
-|---|---|
+| --- | --- |
 | Interface | React 19, Vite 7, Tailwind CSS 3, react-pdf, react-reader, react-markdown |
-| Desktop shell | Electron 45 (or any browser at http://localhost:3001) |
+| Desktop shell | Electron 45 (or any browser at <http://localhost:3001>) |
 | Server | Node.js 22, Express 5, winston |
 | Storage | SQLite (better-sqlite3), FTS5 full-text indexes, WAL |
 | Documents | pdf-parse, pdf.js, pdf2pic + GraphicsMagick/Ghostscript, sharp, franc |
@@ -144,17 +144,21 @@ decisions.
 
 - macOS (the primary platform), Node.js 22 and npm 11
 - GraphicsMagick and Ghostscript for covers:
+
   ```bash
   brew install graphicsmagick ghostscript
   ```
+
 - Xcode command-line tools, optional, for Apple Vision OCR. The helper is
   compiled on first use; without it OCR uses Tesseract.
 - Ollama, optional but recommended, for the AI features:
+
   ```bash
   brew install ollama && ollama serve
   ollama pull qwen3.6:35b-a3b   # tagging, summaries, Ask, compare, profiles, chat (~24 GB RAM)
   ollama pull gemma3:4b         # cheap first pass of the adult-content check
   ```
+
   On a machine that can't hold the larger model, set `OLLAMA_MODEL=gemma3:4b`;
   everything works, with shorter, less precise answers.
 
@@ -204,7 +208,7 @@ Two things to know:
 - **Start the window with `npm run ui`, not `npm start`.** `npm start`
   launches its own backend, which collides with the agent on port 3001.
 
-### The app at http://localhost:3001
+### The app at <http://localhost:3001>
 
 The agent also serves the built interface, so the library is always one
 bookmark away, with nothing to start. In Safari, File → Add to Dock turns it
@@ -228,7 +232,7 @@ Requests are logged only with `LOG_LEVEL=debug`.
 `.env.example` documents every setting. The main ones:
 
 | Setting | Default | |
-|---|---|---|
+| --- | --- | --- |
 | `BOOKS_FOLDER` | `/Volumes/Storage/Books` | Where books live |
 | `MAGAZINES_FOLDER` | `/Volumes/Storage/Magazines` | One folder per magazine (optional) |
 | `DATABASE_PATH` | `./data/librarian.db` | Point at a copy for experiments |
@@ -239,6 +243,7 @@ Requests are logged only with `LOG_LEVEL=debug`.
 | `GOOGLE_BOOKS_API_KEY` | — | Optional; raises the Google Books quota for ISBN lookups |
 
 Security:
+
 - The server listens on loopback only.
 - Only the app's own pages may call the API; other websites get a 403.
 - `/pdf` serves only `.pdf` and `.epub` files inside the two library folders.
@@ -264,7 +269,7 @@ To copy a database the server is busy writing to, use
 
 ### Project structure
 
-```
+```text
 Bibliotheka/
 ├── server/            Express API: routes/, services/ (one concern each), database/init.js
 ├── src/               React interface: App.jsx, components/, hooks/, utils/
@@ -273,19 +278,20 @@ Bibliotheka/
 ├── tests/             Jest unit tests, always against a throwaway database
 ├── tools/visionocr/   Swift OCR helper, compiled on first use
 ├── launchd/           The always-on agent definition
-├── docs/              Architecture and design notes
+├── docs/              Architecture, development history, design notes
 └── data/              Database, test copies, downloaded embedding model
 ```
 
 ### npm scripts
 
 | Script | |
-|---|---|
+| --- | --- |
 | `npm start` | Backend and Electron |
 | `npm run ui` | Vite and Electron only, when the backend runs as the launchd agent |
 | `npm run server` / `server:prod` | Backend with nodemon / plain node |
 | `npm run react:start` / `react:build` | Vite dev server / build to `dist/` |
 | `npm test` | Unit tests |
+| `npm run lint:md` | Lint the Markdown docs (rules in `.markdownlint-cli2.jsonc`, shared with the editor extension) |
 | `npm run build` | Interface plus Electron package |
 | `npm run package:mac` / `:win` / `:linux` | Platform packages |
 
@@ -311,6 +317,7 @@ first.
 `npm test` runs Jest against a temporary database and fake library folders,
 with Ollama and the embedding model mocked where needed. Every push to `main`
 runs GitHub Actions:
+
 - the tests,
 - the build,
 - `npm audit --audit-level=high`,
@@ -320,9 +327,9 @@ runs GitHub Actions:
 ## Documentation
 
 | Document | What it covers |
-|---|---|
+| --- | --- |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | How it works: processes, pipeline, background tasks, data model, search, AI, chat, interface, security, configuration, design decisions |
-| [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md) | History: every phase, what was found and fixed, the changelog |
+| [docs/DEVELOPMENT_PLAN.md](./docs/DEVELOPMENT_PLAN.md) | History: every phase, what was found and fixed, the changelog |
 | [docs/PAGE_SEARCH_IMPLEMENTATION.md](./docs/PAGE_SEARCH_IMPLEMENTATION.md) | Notes on page-level search |
 | [.env.example](./.env.example) | Every setting, with comments |
 
