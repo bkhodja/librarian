@@ -1,0 +1,18 @@
+// Markdown style for the docs. Read by markdownlint-cli2 (`npm run lint:md`,
+// and CI) and by the markdownlint editor extension, so all three agree.
+{
+  "config": {
+    "default": true,
+    // Prose wraps at 80. Tables and code are left alone: a table row cannot
+    // wrap, and a command cut in two cannot be pasted.
+    "MD013": {
+      "line_length": 80,
+      "tables": false,
+      "code_blocks": false
+    },
+    // The changelog and phase notes repeat headings ("Correctness",
+    // "The model") under different parents.
+    "MD024": { "siblings_only": true }
+  },
+  "ignores": ["node_modules/**", "dist/**", "data/**", "logs/**"]
+}
