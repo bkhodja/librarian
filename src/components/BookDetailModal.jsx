@@ -37,7 +37,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
   const fetchTags = async (bookId) => {
     try {
-      const response = await fetch(`http://localhost:3001/api/books/${bookId}/tags`);
+      const response = await fetch(`/api/books/${bookId}/tags`);
       const data = await response.json();
       setTags(data.tags || []);
     } catch (error) {
@@ -47,7 +47,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
   const fetchCollections = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/collections');
+      const response = await fetch('/api/collections');
       const data = await response.json();
       setCollections(data.collections || []);
     } catch (error) {
@@ -57,7 +57,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
   const fetchBookCollections = async (bookId) => {
     try {
-      const response = await fetch(`http://localhost:3001/api/books/${bookId}/collections`);
+      const response = await fetch(`/api/books/${bookId}/collections`);
       const data = await response.json();
       setBookCollections(data.collections || []);
     } catch (error) {
@@ -73,13 +73,13 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
     try {
       if (isInCollection) {
         // Remove from collection
-        await fetch(`http://localhost:3001/api/collections/${collectionId}/books/${book.id}`, {
+        await fetch(`/api/collections/${collectionId}/books/${book.id}`, {
           method: 'DELETE'
         });
         setBookCollections(bookCollections.filter(c => c.id !== collectionId));
       } else {
         // Add to collection
-        await fetch(`http://localhost:3001/api/collections/${collectionId}/books`, {
+        await fetch(`/api/collections/${collectionId}/books`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ bookIds: [book.id] })
@@ -104,7 +104,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
   const fetchSimilarBooks = async (bookId) => {
     setLoadingSimilar(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/search/similar/${bookId}?limit=5`);
+      const response = await fetch(`/api/search/similar/${bookId}?limit=5`);
       const data = await response.json();
       setSimilarBooks(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -117,7 +117,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
   const fetchSummary = async (bookId) => {
     try {
-      const response = await fetch(`http://localhost:3001/api/summaries/${bookId}`);
+      const response = await fetch(`/api/summaries/${bookId}`);
       if (response.ok) {
         const data = await response.json();
         setSummary(data);
@@ -131,7 +131,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
   const checkSummaryAvailability = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/summaries/status');
+      const response = await fetch('/api/summaries/status');
       const data = await response.json();
       setSummaryAvailable(data.available);
     } catch {
@@ -143,7 +143,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
     if (!book?.id) return;
     setLoadingSummary(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/summaries/${book.id}/generate`, {
+      const response = await fetch(`/api/summaries/${book.id}/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ force })
@@ -184,7 +184,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
     setLoadingSuggestions(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/ai-tags/suggest/${book.id}`);
+      const response = await fetch(`/api/ai-tags/suggest/${book.id}`);
       const data = await response.json();
 
       if (!response.ok) {
@@ -220,7 +220,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
     if (!book?.id) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/auto-tags/apply/${book.id}`, {
+      const response = await fetch(`/api/auto-tags/apply/${book.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tags: [tagName] })
@@ -245,7 +245,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
     if (!book?.id || tagSuggestions.length === 0) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/auto-tags/apply/${book.id}`, {
+      const response = await fetch(`/api/auto-tags/apply/${book.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tags: tagSuggestions })
@@ -282,7 +282,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
     }
 
     try {
-      const response = await fetch(`http://localhost:3001/api/books/${book.id}`, {
+      const response = await fetch(`/api/books/${book.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fieldsToUpdate),
@@ -310,7 +310,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
     if (!newTag.trim()) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/books/${book.id}/tags`, {
+      const response = await fetch(`/api/books/${book.id}/tags`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tag: newTag.trim() }),
@@ -331,7 +331,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
   const handleRemoveTag = async (tagId) => {
     try {
-      const response = await fetch(`http://localhost:3001/api/books/${book.id}/tags/${tagId}`, {
+      const response = await fetch(`/api/books/${book.id}/tags/${tagId}`, {
         method: 'DELETE',
       });
 
@@ -348,7 +348,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
   const handleOpenFile = () => {
     if (book?.file_path) {
-      fetch(`http://localhost:3001/api/books/${book.id}/open`, {
+      fetch(`/api/books/${book.id}/open`, {
         method: 'POST',
       });
     }
@@ -359,7 +359,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
 
     setIsEnrichingMetadata(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/books/${book.id}/enrich`, {
+      const response = await fetch(`/api/books/${book.id}/enrich`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ forceRefresh: true }),
@@ -853,7 +853,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
                       >
                         {similar.thumbnail_path && (
                           <img
-                            src={`http://localhost:3001${similar.thumbnail_path}`}
+                            src={`${similar.thumbnail_path}`}
                             alt={similar.title}
                             className="w-8 h-10 object-cover rounded"
                           />

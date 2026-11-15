@@ -17,7 +17,7 @@ function FullTextSearch({ onSearchResults, isDark }) {
 
   // Fetch embedding stats on mount
   useEffect(() => {
-    fetch('http://localhost:3001/api/search/embeddings/stats')
+    fetch('/api/search/embeddings/stats')
       .then(res => res.json())
       .then(setEmbeddingStats)
       .catch(() => {});
@@ -39,15 +39,15 @@ function FullTextSearch({ onSearchResults, isDark }) {
         let response;
         if (matchType === 'semantic') {
           response = await fetch(
-            `http://localhost:3001/api/search/semantic?q=${encodeURIComponent(searchQuery)}&limit=20`
+            `/api/search/semantic?q=${encodeURIComponent(searchQuery)}&limit=20`
           );
         } else if (matchType === 'hybrid') {
           response = await fetch(
-            `http://localhost:3001/api/search/hybrid?q=${encodeURIComponent(searchQuery)}&limit=20`
+            `/api/search/hybrid?q=${encodeURIComponent(searchQuery)}&limit=20`
           );
         } else {
           response = await fetch(
-            `http://localhost:3001/api/search/books?q=${encodeURIComponent(searchQuery)}&matchType=${matchType}&limit=20`
+            `/api/search/books?q=${encodeURIComponent(searchQuery)}&matchType=${matchType}&limit=20`
           );
         }
         const data = await response.json();
@@ -81,7 +81,7 @@ function FullTextSearch({ onSearchResults, isDark }) {
 
       try {
         const response = await fetch(
-          `http://localhost:3001/api/search/suggestions?q=${encodeURIComponent(searchQuery)}`
+          `/api/search/suggestions?q=${encodeURIComponent(searchQuery)}`
         );
         const data = await response.json();
         setSuggestions(data || []);
@@ -246,7 +246,7 @@ function FullTextSearch({ onSearchResults, isDark }) {
                     {/* Book Thumbnail */}
                     {result.thumbnail_path && (
                       <img
-                        src={`http://localhost:3001/${result.thumbnail_path}`}
+                        src={result.thumbnail_path}
                         alt={result.title}
                         className="w-16 h-20 object-cover rounded"
                       />

@@ -13,7 +13,7 @@ function ReadingStatsDashboard({ isDark }) {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/progress/reading/stats');
+      const response = await fetch('/api/progress/reading/stats');
       const data = await response.json();
       setStats(data);
       setRecentlyReadBooks(data.recently_read || []);
@@ -26,7 +26,7 @@ function ReadingStatsDashboard({ isDark }) {
 
   const fetchCurrentlyReading = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/progress/reading/all?status=reading');
+      const response = await fetch('/api/progress/reading/all?status=reading');
       const data = await response.json();
       setCurrentlyReadingBooks(data);
     } catch (error) {

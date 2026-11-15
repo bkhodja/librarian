@@ -22,7 +22,7 @@ const PreferencesModal = ({ isOpen, onClose, onSaved }) => {
   const fetchPreferences = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/api/preferences');
+      const response = await fetch('/api/preferences');
       const data = await response.json();
       setPreferences(data);
     } catch (error) {
@@ -37,7 +37,7 @@ const PreferencesModal = ({ isOpen, onClose, onSaved }) => {
     setSaving(true);
     setMessage(null);
     try {
-      const response = await fetch('http://localhost:3001/api/preferences', {
+      const response = await fetch('/api/preferences', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(preferences)

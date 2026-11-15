@@ -26,7 +26,7 @@ const OCRStatus = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/ocr-queue/stats');
+      const response = await fetch('/api/ocr-queue/stats');
       const data = await response.json();
       setStats(data);
     } catch (error) {
@@ -36,7 +36,7 @@ const OCRStatus = () => {
 
   const fetchQueueItems = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/ocr-queue/items');
+      const response = await fetch('/api/ocr-queue/items');
       const data = await response.json();
       setQueueItems(data.items || []);
     } catch (error) {
@@ -51,7 +51,7 @@ const OCRStatus = () => {
 
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/api/ocr-queue/batch', {
+      const response = await fetch('/api/ocr-queue/batch', {
         method: 'POST'
       });
       const data = await response.json();
@@ -72,7 +72,7 @@ const OCRStatus = () => {
 
   const clearCompleted = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/ocr-queue/clear-completed', {
+      const response = await fetch('/api/ocr-queue/clear-completed', {
         method: 'POST'
       });
       const data = await response.json();
@@ -91,7 +91,7 @@ const OCRStatus = () => {
 
   const resetFailed = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/ocr-queue/reset-failed', {
+      const response = await fetch('/api/ocr-queue/reset-failed', {
         method: 'POST'
       });
       const data = await response.json();
@@ -110,7 +110,7 @@ const OCRStatus = () => {
 
   const removeFromQueue = async (bookId) => {
     try {
-      const response = await fetch(`http://localhost:3001/api/ocr-queue/remove/${bookId}`, {
+      const response = await fetch(`/api/ocr-queue/remove/${bookId}`, {
         method: 'DELETE'
       });
 

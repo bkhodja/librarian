@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import ModalPortal from './ModalPortal';
 
-const API = 'http://localhost:3001/api/chat';
+const API = '/api/chat';
 
 const EXAMPLES = [
   'I want to learn PostgreSQL. Which book should I start with, and what next?',
@@ -69,7 +69,7 @@ function BookChip({ book, onOpen }) {
       className="mx-0.5 inline-flex max-w-full items-center gap-1.5 rounded-md bg-surface-sunken px-1.5 py-0.5 align-middle text-left ring-1 ring-hairline transition-colors hover:bg-surface-hover"
     >
       {book.thumbnail_path && (
-        <img src={`http://localhost:3001${book.thumbnail_path}`} alt="" className="h-5 w-4 shrink-0 rounded-sm object-cover" />
+        <img src={`${book.thumbnail_path}`} alt="" className="h-5 w-4 shrink-0 rounded-sm object-cover" />
       )}
       <span className="truncate text-xs font-medium text-ink">{book.title}</span>
       {level && (

@@ -12,6 +12,13 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // The UI calls the API with relative URLs; in dev, hand those to the
+    // Express server. 127.0.0.1, not localhost: the server listens on IPv4
+    // only, and Node may resolve localhost to ::1 first.
+    proxy: {
+      '/api': 'http://127.0.0.1:3001',
+      '/pdf': 'http://127.0.0.1:3001',
+    },
   },
   resolve: {
     alias: {

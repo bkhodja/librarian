@@ -48,7 +48,7 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
 
   const fetchProgress = async () => {
     try {
-      const response = await fetch(`http://localhost:3001/api/progress/books/${book.id}/progress`);
+      const response = await fetch(`/api/progress/books/${book.id}/progress`);
       const data = await response.json();
       setProgress(data);
 
@@ -72,7 +72,7 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
     lastSaveRef.current = now;
 
     try {
-      await fetch(`http://localhost:3001/api/progress/books/${book.id}/progress`, {
+      await fetch(`/api/progress/books/${book.id}/progress`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -227,7 +227,7 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
 
   if (!isOpen) return null;
 
-  const pdfUrl = `http://localhost:3001/pdf${filePath}`;
+  const pdfUrl = `/pdf${filePath}`;
   const progressPercentage = numPages ? (pageNumber / numPages) * 100 : 0;
 
   return (
