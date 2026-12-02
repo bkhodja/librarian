@@ -773,6 +773,11 @@ work in `backgroundTaskManager.js`, and every model call through
   drive's Trash folder is privacy-protected and the agent's `node` has no
   Full Disk Access. Files are now trashed through the system's own call,
   which needs none.
+- **Covers that were grey stand-ins.** When Ghostscript failed on a PDF the
+  stand-in was recorded as the cover and never retried. macOS's own
+  renderer (`sips`) is now tried first, which reads the files Ghostscript
+  refuses for "requiring a password"; `scripts/repair-thumbnails.js` redrew
+  53 of the 57 stand-ins. Three files are corrupt and one is gone.
 - **The app loads at any address** (the interface called
   `http://localhost:3001` by name), **Electron packaging runs** in CI on all
   three platforms, and the new high and critical advisories are cleared.
