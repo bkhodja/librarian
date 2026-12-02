@@ -218,8 +218,8 @@ const BookCard = ({
         <div className="flex items-baseline justify-between gap-2">
           {/* An issue rarely has an author; which magazine it is says more. */}
           {book.kind === 'magazine' && !book.author ? (
-            <p className="line-clamp-1 text-xs text-ink-muted" title={book.series || undefined}>
-              {book.series || 'Magazine'}
+            <p className="line-clamp-1 text-xs text-ink-muted" title={book.magazine || book.series || undefined}>
+              {book.magazine || book.series || 'Magazine'}
             </p>
           ) : (
             <p
@@ -229,7 +229,11 @@ const BookCard = ({
               {book.author || 'No author'}
             </p>
           )}
-          {book.publication_year && (
+          {book.kind === 'magazine' && book.issue_label ? (
+            <span className="shrink-0 text-2xs tabular-nums text-ink-faint">
+              {book.issue_label}
+            </span>
+          ) : book.publication_year && (
             <span className="shrink-0 text-2xs tabular-nums text-ink-faint">
               {book.publication_year}
             </span>

@@ -105,6 +105,7 @@ Bibliotheka/
 │   └── services/              Everything else; one concern per file:
 │       ├── backgroundTaskManager.js   Scanner, watcher and every periodic sweep
 │       ├── libraryFolders.js          Books vs magazines folders; kind/series classifier
+│       ├── magazines.js               One folder per magazine across editions; issue dates
 │       ├── bookProcessorPool.js / bookProcessorWorker.js / pageExtraction.js
 │       ├── pdfProcessor.js, epubProcessorImproved.js, pdfContentExtractor.js
 │       ├── thumbnailGenerator.js      pdf2pic + GraphicsMagick/Ghostscript covers
@@ -124,7 +125,6 @@ Bibliotheka/
 │   ├── App.jsx                All view state; loads books; wires the modals
 │   ├── components/            Sidebar, cards, details, readers, chat, dialogs…
 │   ├── hooks/useDarkMode.js
-│   └── utils/issueOrder.js    Newest-first ordering of magazine issues
 ├── electron/                  main.js (window, menu, prod server), preload.js (bridge)
 ├── scripts/                   Maintenance scripts; scripts/diagnostics/ one-off checks
 ├── tests/                     Jest; tests/setup.js points at a throwaway database
@@ -159,7 +159,7 @@ be 99.8% of the log.
 
 | Mount | Router | Purpose | Main endpoints |
 | --- | --- | --- | --- |
-| `/api/books` | `books.js` | Catalogue | `GET /` (filters: `search`, `tags`, `author`, `language`, `fileType`, `kind`, `series`, `sortBy`, `limit`), `GET /:id`, `PUT /:id`, `DELETE /:id`, `GET /series`, `GET /sections`, `DELETE /bulk/delete`, `POST/DELETE /bulk/tags`, `PUT /bulk/update`, `POST /:id/enrich`, `POST /:id/thumbnail` |
+| `/api/books` | `books.js` | Catalogue | `GET /` (filters: `search`, `tags`, `author`, `language`, `fileType`, `kind`, `series`, `sortBy`, `limit`), `GET /:id`, `PUT /:id`, `DELETE /:id`, `GET /sections`, `DELETE /bulk/delete`, `POST/DELETE /bulk/tags`, `PUT /bulk/update`, `POST /:id/enrich`, `POST /:id/thumbnail` |
 | `/api/scan` | `scan.js` | Manual scan of both folders, watcher control | `POST /`, `GET /config`, `POST /watch/start` |
 | `/api/process` | `process.js` | Re-run metadata extraction | `POST /book/:id`, `POST /batch` |
 | `/api/tags`, `/api/categories` | | Tag and category CRUD | |
@@ -193,6 +193,19 @@ two columns:
 - **`series`**: for a magazine, the folder directly under the magazines
   folder. For `Magazines/The New Yorker/Oct 12.pdf` that's "The New Yorker".
   A file loose in the magazines folder has no series.
+- **`magazine`, `magazine_key`** (not stored; attached to each issue the API
+  returns): the folder the issue is shown in. Downloads name their folders
+  every which way, so `magazines.js` reduces the series to a key: scene dots
+  and "TruePDF" go, a trailing edition goes ("UK", "USA", "South Africa",
+  "(Web Edition)"), "The" and accents are ignored, and a short list of
+  aliases joins abbreviations to names ("FT" to Financial Times, "NYT", "WSJ",
+  "LA Times"). A folder made of one name keeps it whole; one that merges
+  editions is named without them.
+- **`issue_sort`, `issue_label`, `issue_number`, `issue_estimated`** (also
+  attached): when the issue came out, read from the title or the file name,
+  whichever says more. Day and month in either order are settled by the day
+  the file arrived; a name with no date falls back to that day and is marked
+  estimated.
 
 Rows are inserted by several paths: the scanner, the watcher, the manual scan
 and the add-a-book endpoint. So classification is done by a SQLite trigger
@@ -424,12 +437,16 @@ React 19 with no router: `App.jsx` holds the view state and passes it down.
 | State | Meaning |
 | --- | --- |
 | `section` | `book` or `magazine` |
-| `selectedCollection` | `null` (everything in the section), `'recently-added'`, `'currently-reading'`, `'series:<title>'` (one magazine), or a collection id (shared, either kind) |
+| `selectedCollection` | `null` (everything in the section), `'recently-added'`, `'currently-reading'`, `'magazine:<key>'` (one magazine's folder), or a collection id (shared, either kind) |
 | filters, sort, search | Applied in memory to the loaded section |
 | selection mode, `selectedBookIds` | Multi-select for bulk actions and delete |
 
-`loadBooks()` fetches `/api/books?kind=<section>` (or a collection, or a
-series). Each call takes a ticket, and only the latest may fill the grid.
+`loadBooks()` fetches `/api/books?kind=<section>` (or a collection). The
+Magazines section with no search or filter draws folders (`MagazineFolder`),
+grouped in memory by `magazine_key`, latest issue first or A to Z; the
+folder's picture is the top of its latest cover, cropped in CSS. Opening one
+keeps the issues with that key, newest first. Each call takes a ticket, and
+only the latest may fill the grid.
 Without that, a slow request for 5,000 books could finish after a fast one for
 200 issues and put the books back. The list refreshes every 30 seconds to
 pick up books added in the background.
@@ -479,9 +496,12 @@ the menu events (scan, import, preferences).
 Delete (a card, a book's details, or a selection) always goes through the
 confirmation dialog, then `bookRemoval.removeBook`:
 
-1. Move the file to the Trash of the drive it is on:
-   `/Volumes/<drive>/.Trashes/<uid>`, or `~/.Trash` for the internal disk.
-   A name already in the Trash gets the Finder's " 2" suffix.
+1. Move the file to the Trash of the drive it is on. On macOS this asks the
+   system (`NSFileManager trashItemAtURL`, through `osascript`): the Trash
+   folders are privacy-protected, and without Full Disk Access a plain
+   `mkdir` of `/Volumes/<drive>/.Trashes/<uid>` fails with EPERM. Elsewhere,
+   or if the system call fails, the file is renamed into the Trash folder
+   directly, with the Finder's " 2" suffix for a name already there.
 2. Only if that succeeds, delete the row. The cascade removes tags,
    collection places, progress, notes, pages, embedding, profile and summary.
 3. Remove the cover image.

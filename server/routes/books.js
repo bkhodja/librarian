@@ -19,6 +19,7 @@ const LIST_COLUMNS = [
 ].join(', ');
 const metadataEnricher = require('../services/bookMetadataEnricher');
 const { removeBooks, removeBook } = require('../services/bookRemoval');
+const { groupMagazines, issueDate } = require('../services/magazines');
 const fs = require('fs');
 const path = require('path');
 
@@ -78,7 +79,27 @@ function decorateBooks(books) {
     pagesByBook = Object.fromEntries(rows.map(row => [row.book_id, row.pages]));
   }
 
+  // Magazine issues carry the folder they are shown in and when they came
+  // out. The folder depends on every other issue (editions of one magazine
+  // share it), so it is worked out over the whole section: a thousand rows.
+  let magazineOf = null;
+  if (books.some(book => book.kind === 'magazine')) {
+    magazineOf = groupMagazines(
+      db.prepare("SELECT id, series, file_path, title FROM books WHERE kind = 'magazine'").all()
+    );
+  }
+
   books.forEach(book => {
+    if (magazineOf && book.kind === 'magazine') {
+      const folder = magazineOf.get(book.id);
+      const issued = issueDate(book);
+      book.magazine = folder?.name || book.series || 'Magazine';
+      book.magazine_key = folder?.key || '';
+      book.issue_sort = issued.sort;
+      book.issue_number = issued.issue;
+      book.issue_label = issued.label;
+      book.issue_estimated = issued.estimated;
+    }
     if (book.thumbnail_path) {
       book.thumbnail_url = `http://localhost:3001${book.thumbnail_path}`;
     }
@@ -397,25 +418,6 @@ router.get('/', (req, res) => {
   } catch (error) {
     console.error('Error fetching books:', error);
     res.status(500).json({ error: 'Failed to fetch books' });
-  }
-});
-
-// Get single book by ID
-/**
- * The magazine titles (one per folder under the magazines folder), with how
- * many issues each has and when the latest arrived, for the sidebar.
- */
-router.get('/series', (req, res) => {
-  try {
-    res.json(db.prepare(`
-      SELECT series AS name, COUNT(*) AS count, MAX(date_added) AS latest
-      FROM books
-      WHERE kind = 'magazine' AND series IS NOT NULL
-      GROUP BY series
-      ORDER BY series COLLATE NOCASE
-    `).all());
-  } catch (error) {
-    res.status(500).json({ error: error.message });
   }
 });
 

@@ -25,9 +25,12 @@ books, mostly Russian and English, plus 200 magazine issues.
 ### A library that looks after itself
 
 - **Books and magazines.** Two sections, each fed by its own folder
-  (`BOOKS_FOLDER`, `MAGAZINES_FOLDER`). Magazines are organised one folder
-  per magazine, with its issues inside. The sidebar lists every magazine, and
-  a magazine shows its issues newest first, by the date in each file name.
+  (`BOOKS_FOLDER`, `MAGAZINES_FOLDER`). Magazines open on a grid of folders, one
+  per magazine whatever the edition: "The Economist UK", "The Economist US"
+  and "The.Economist.USA.TruePDF" are one folder, and "FT Asia" is in
+  Financial Times. A folder shows the magazine's logo, cut from the masthead
+  of its latest cover, and its issues newest first, by the date in each name.
+  Nothing is moved on disk.
 - **Automatic ingestion.** A file that lands in either folder is picked up
   within seconds by a watcher, and an hourly scan catches anything the
   watcher missed. It then gets:

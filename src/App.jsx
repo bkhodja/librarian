@@ -8,7 +8,7 @@ import CollectionsSidebar from './components/CollectionsSidebar';
 import FullTextSearch from './components/FullTextSearch';
 import CrossBookCompare from './components/CrossBookCompare';
 import LibraryChat from './components/LibraryChat';
-import { compareIssues } from './utils/issueOrder';
+import MagazineFolder, { compareIssues, foldersFrom } from './components/MagazineFolder';
 import DeleteConfirmDialog, { describeItems } from './components/DeleteConfirmDialog';
 import ReadingProgress from './components/ReadingProgress';
 import ReadingStatsDashboard from './components/ReadingStatsDashboard';
@@ -77,8 +77,9 @@ function App() {
   const [section, setSection] = useState('book');
   const loadTicket = React.useRef(0);
   const isStoredCollection = typeof selectedCollection === 'number';
-  const selectedSeries = typeof selectedCollection === 'string' && selectedCollection.startsWith('series:')
-    ? selectedCollection.slice('series:'.length)
+  // One magazine's folder, open: every edition's issues, by the folder's key.
+  const selectedMagazine = typeof selectedCollection === 'string' && selectedCollection.startsWith('magazine:')
+    ? selectedCollection.slice('magazine:'.length)
     : null;
   const [collectionBooks, setCollectionBooks] = useState([]);
 
@@ -326,8 +327,8 @@ function App() {
       );
     }
 
-    // A magazine's issues read newest first, by the date in each title.
-    if (selectedSeries) {
+    // A magazine's issues read newest first, by the date in each name.
+    if (selectedMagazine) {
       return [...filtered].sort(compareIssues);
     }
 
@@ -340,6 +341,26 @@ function App() {
   );
 
   const isRecentView = selectedCollection === 'recently-added';
+
+  // Magazines open on folders, one per magazine. Searching or filtering
+  // looks for issues, so it shows issues.
+  const filtersActive = Boolean(
+    searchQuery || selectedTag || selectedAuthor || selectedFileType || selectedLanguage || askConstraints
+  );
+  const showFolders = section === 'magazine' && !selectedCollection && !filtersActive;
+  const [folderSort, setFolderSort] = useState('latest');
+  const [folderFilter, setFolderFilter] = useState('');
+
+  const magazineFolders = React.useMemo(() => {
+    if (!showFolders) return [];
+    const folders = foldersFrom(filteredAndSortedBooks);
+    const wanted = folderFilter.trim().toLowerCase();
+    const shown = wanted ? folders.filter((f) => f.name.toLowerCase().includes(wanted)) : folders;
+    const byName = (a, b) => a.name.replace(/^the\s+/i, '').localeCompare(b.name.replace(/^the\s+/i, ''));
+    return shown.sort(folderSort === 'name'
+      ? byName
+      : (a, b) => compareIssues(a.latest, b.latest) || byName(a, b));
+  }, [showFolders, filteredAndSortedBooks, folderSort, folderFilter]);
 
   // Books added since the library was last opened.
   const unseenCount = React.useMemo(() => {
@@ -652,13 +673,15 @@ function App() {
         setBooks(data.books || []);
         setTotalBooks(data.pagination?.total ?? (data.books || []).length);
         setCollectionBooks([]);
-      } else if (selectedSeries) {
-        // Every issue of one magazine
-        const response = await fetch(`/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=magazine&series=${encodeURIComponent(selectedSeries)}`);
+      } else if (selectedMagazine) {
+        // Every issue of one magazine, whatever the edition. Which folder an
+        // issue is in is worked out by the server over the whole section.
+        const response = await fetch(`/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=magazine`);
         const data = await response.json();
         if (stale()) return;
-        setBooks(data.books || []);
-        setTotalBooks(data.pagination?.total ?? (data.books || []).length);
+        const issues = (data.books || []).filter((b) => b.magazine_key === selectedMagazine);
+        setBooks(issues);
+        setTotalBooks(issues.length);
         setCollectionBooks([]);
       } else if (selectedCollection) {
         // Regular collection
@@ -899,7 +922,7 @@ function App() {
                     section === 'magazine' && !isStoredCollection && 'Magazines',
                     selectedCollection === 'recently-added' && 'Recently Added',
                     selectedCollection === 'currently-reading' && 'Currently Reading',
-                    selectedSeries,
+                    selectedMagazine && (books[0]?.magazine || ''),
                     isStoredCollection && 'Collection'
                   ].filter(Boolean).join(' / ')}
                 </span>
@@ -1023,6 +1046,8 @@ function App() {
                      library's size. Reporting only the total made a working
                      filter look like it had done nothing — hiding 39 adult
                      books still read as "834 books". */
+                  : showFolders
+                    ? `${magazineFolders.length} magazines · ${filteredAndSortedBooks.length} issues`
                   : filteredAndSortedBooks.length !== (totalBooks || books.length)
                     ? `${filteredAndSortedBooks.length} of ${totalBooks || books.length}`
                     : `${totalBooks || books.length} ${section === 'magazine' && !isStoredCollection ? 'issues' : 'books'}`}
@@ -1219,6 +1244,45 @@ function App() {
           <div className="text-center py-16">
             <div className="text-sm text-ink-muted">No books match your filters.</div>
           </div>
+        ) : showFolders ? (
+          <div>
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <input
+                type="search"
+                value={folderFilter}
+                onChange={(e) => setFolderFilter(e.target.value)}
+                placeholder="Find a magazine…"
+                className="w-56 rounded-md border border-hairline bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+              />
+              <div className="flex overflow-hidden rounded-md border border-hairline text-xs" role="group" aria-label="Order of the folders">
+                {[['latest', 'Latest issue'], ['name', 'A–Z']].map(([value, label]) => (
+                  <button
+                    key={value}
+                    onClick={() => setFolderSort(value)}
+                    aria-pressed={folderSort === value}
+                    className={`px-3 py-1.5 transition-colors ${folderSort === value
+                      ? 'bg-accent-soft font-medium text-accent-ink'
+                      : 'bg-surface text-ink-muted hover:bg-surface-hover hover:text-ink'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {magazineFolders.length === 0 ? (
+              <div className="py-16 text-center text-sm text-ink-muted">No magazine matches “{folderFilter}”.</div>
+            ) : (
+              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 lg:gap-x-4">
+                {magazineFolders.map((folder) => (
+                  <MagazineFolder
+                    key={folder.key}
+                    folder={folder}
+                    onOpen={() => setSelectedCollection(`magazine:${folder.key}`)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         ) : (
           booksByDay ? (
             /* Newest first, split by the day each book arrived. */
@@ -1243,13 +1307,29 @@ function App() {
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 lg:gap-4">
-              {visibleBooks.map(renderBookCard)}
+            <div>
+              {selectedMagazine && (
+                <div className="mb-4 flex items-baseline gap-3">
+                  <button
+                    onClick={() => setSelectedCollection(null)}
+                    className="rounded-md border border-hairline bg-surface px-2.5 py-1 text-xs text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"
+                  >
+                    ← All magazines
+                  </button>
+                  <h2 className="text-base font-semibold text-ink">{books[0]?.magazine}</h2>
+                  <span className="text-2xs tabular-nums text-ink-faint">
+                    {filteredAndSortedBooks.length} {filteredAndSortedBooks.length === 1 ? 'issue' : 'issues'}, newest first
+                  </span>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 lg:gap-4">
+                {visibleBooks.map(renderBookCard)}
+              </div>
             </div>
           )
         )}
 
-        {!loading && visibleBooks.length < filteredAndSortedBooks.length && (
+        {!loading && !showFolders && visibleBooks.length < filteredAndSortedBooks.length && (
           <div ref={loadMoreRef} className="py-10 text-center text-xs text-ink-faint">
             Loading more books…
           </div>

@@ -5,7 +5,7 @@
 **Name:** Librarian
 **Purpose:** Personal book catalog application for macOS
 **Status:** Phase 18 - Magazines
-**Last Updated:** 2026-11-04
+**Last Updated:** 2026-12-02
 
 ### Core Requirements
 
@@ -756,6 +756,26 @@ work in `backgroundTaskManager.js`, and every model call through
 ---
 
 ## Changelog
+
+### 2026-12-02 - Magazine folders, and delete works again
+
+- **Magazines are folders.** The section opens on one folder per magazine
+  instead of a list of 460 titles in the sidebar. Editions share a folder
+  (984 issues: 460 download folders become 380 magazines; Financial Times
+  alone was fourteen), the folder's picture is the masthead of its latest
+  cover, and issues read newest first. Folders sort by latest issue or A to
+  Z, with a box to find one. Nothing moves on disk.
+- **Issue dates** are read on the server, from the title or the file name,
+  and cover the formats that had sorted last: superscript and run-together
+  digits, two-digit years, day and month with no year, day-month order
+  settled by when the file arrived, issues that straddle the new year.
+- **Delete failed with EPERM** on every file on the external drive: the
+  drive's Trash folder is privacy-protected and the agent's `node` has no
+  Full Disk Access. Files are now trashed through the system's own call,
+  which needs none.
+- **The app loads at any address** (the interface called
+  `http://localhost:3001` by name), **Electron packaging runs** in CI on all
+  three platforms, and the new high and critical advisories are cleared.
 
 ### 2026-11-04 - Phase 18 - Magazines
 
