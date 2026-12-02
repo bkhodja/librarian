@@ -44,28 +44,20 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
   const [loading, setLoading] = useState(false);
 
   const [sections, setSections] = useState({ book: null, magazine: null });
-  const [titles, setTitles] = useState([]);
-  const [titlesOpen, setTitlesOpen] = useState(false);
-  const [titleFilter, setTitleFilter] = useState('');
 
   // Load collections
   useEffect(() => {
     loadCollections();
   }, []);
 
-  // Section counts and magazine titles. New issues arrive in the background,
+  // Section counts. New issues arrive in the background,
   // so this is refreshed now and then rather than only once.
   useEffect(() => {
     let retry;
     const load = async () => {
       clearTimeout(retry);
       try {
-        const [counts, series] = await Promise.all([
-          fetch('/api/books/sections').then((r) => r.json()),
-          fetch('/api/books/series').then((r) => r.json())
-        ]);
-        setSections(counts);
-        setTitles(Array.isArray(series) ? series : []);
+        setSections(await fetch('/api/books/sections').then((r) => r.json()));
       } catch {
         // The server may be restarting; try again soon rather than in a minute.
         retry = setTimeout(load, 5000);
@@ -79,19 +71,8 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
     };
   }, []);
 
-  // Opening a magazine's issues from elsewhere should show where it is.
-  useEffect(() => {
-    if (typeof selectedCollection === 'string' && selectedCollection.startsWith('series:')) {
-      setTitlesOpen(true);
-    }
-  }, [selectedCollection]);
-
   const isView = (viewSection, collection) =>
     section === viewSection && selectedCollection === collection;
-
-  const shownTitles = titleFilter.trim()
-    ? titles.filter((t) => t.name.toLowerCase().includes(titleFilter.trim().toLowerCase()))
-    : titles;
 
   const loadCollections = async () => {
     try {
@@ -260,7 +241,8 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
         <SectionHeading>Magazines</SectionHeading>
         <NavItem
           icon="📰" label="All Magazines" count={sections.magazine}
-          active={isView('magazine', null)} onClick={() => onSelect('magazine', null)}
+          active={isView('magazine', null) || (section === 'magazine' && typeof selectedCollection === 'string' && selectedCollection.startsWith('magazine:'))}
+          onClick={() => onSelect('magazine', null)}
         />
         <NavItem
           icon="🆕" label="Recently Added"
@@ -272,47 +254,6 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
           icon="📖" label="Currently Reading"
           active={isView('magazine', 'currently-reading')} onClick={() => onSelect('magazine', 'currently-reading')}
         />
-        {titles.length > 0 && (
-          <>
-            <button
-              onClick={() => setTitlesOpen(!titlesOpen)}
-              className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"
-              aria-expanded={titlesOpen}
-            >
-              <svg className={`h-4 w-4 transition-transform ${titlesOpen ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-              <span className="flex-1">Titles</span>
-              <span className="text-2xs tabular-nums text-ink-faint">{titles.length}</span>
-            </button>
-            {titlesOpen && (
-              <div className="mb-1">
-                {titles.length > 12 && (
-                  <input
-                    type="search"
-                    value={titleFilter}
-                    onChange={(e) => setTitleFilter(e.target.value)}
-                    placeholder="Filter titles…"
-                    className="mx-2 mb-1 w-[calc(100%-1rem)] rounded border border-hairline bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
-                  />
-                )}
-                {shownTitles.map((title) => (
-                  <NavItem
-                    key={title.name}
-                    indent
-                    label={title.name}
-                    count={title.count}
-                    active={isView('magazine', `series:${title.name}`)}
-                    onClick={() => onSelect('magazine', `series:${title.name}`)}
-                  />
-                ))}
-                {shownTitles.length === 0 && (
-                  <p className="px-4 py-1 text-2xs text-ink-faint">No title matches</p>
-                )}
-              </div>
-            )}
-          </>
-        )}
 
         <div className="mb-2 mt-4 flex items-center justify-between">
           <h2 className="px-2 text-2xs font-semibold uppercase tracking-wider text-ink-faint">Collections</h2>
