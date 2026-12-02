@@ -52,7 +52,7 @@ function DeleteConfirmDialog({ items, busy = false, onCancel, onConfirm }) {
               <li key={item.id} className="flex items-center gap-2.5">
                 {item.thumbnail_path ? (
                   <img
-                    src={`http://localhost:3001${item.thumbnail_path}`}
+                    src={`${item.thumbnail_path}`}
                     alt=""
                     className="h-9 w-7 shrink-0 rounded-sm object-cover ring-1 ring-hairline"
                   />

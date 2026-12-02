@@ -19,7 +19,7 @@ function SearchResultsModal({ isOpen, onClose, book, searchQuery, searchType = '
       // Use phrase search for "Exact phrase" mode or multi-word queries
       const matchType = searchType === 'phrase' || searchQuery.includes(' ') ? 'phrase' : searchType;
       const response = await fetch(
-        `http://localhost:3001/api/search/books/${book.id}/occurrences?q=${encodeURIComponent(searchQuery)}&matchType=${matchType}`
+        `/api/search/books/${book.id}/occurrences?q=${encodeURIComponent(searchQuery)}&matchType=${matchType}`
       );
       const data = await response.json();
       console.log('Occurrences data:', data);
@@ -42,7 +42,7 @@ function SearchResultsModal({ isOpen, onClose, book, searchQuery, searchType = '
       // Use the /pdf/ route to serve the PDF file
       // Add search parameter to highlight the search term
       const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
-      window.open(`http://localhost:3001/pdf${pdfPath}#page=${pageNumber}${searchParam}`, '_blank');
+      window.open(`/pdf${pdfPath}#page=${pageNumber}${searchParam}`, '_blank');
     } else {
       console.error('No file path available for book');
     }
@@ -158,7 +158,7 @@ function SearchResultsModal({ isOpen, onClose, book, searchQuery, searchType = '
             onClick={() => {
               const pdfPath = book.file_path || book.filePath || '';
               if (pdfPath) {
-                window.open(`http://localhost:3001/pdf${pdfPath}`, '_blank');
+                window.open(`/pdf${pdfPath}`, '_blank');
               }
             }}
             className="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover"

@@ -18,7 +18,7 @@ const EpubViewer = ({ bookId, filePath, onClose }) => {
     // so it stays silent on purpose.
     const loadProgress = async () => {
       try {
-        const response = await fetch(`http://localhost:3001/api/progress/${bookId}`);
+        const response = await fetch(`/api/progress/${bookId}`);
         if (response.ok) {
           const progress = await response.json();
           if (progress && progress.location) {
@@ -45,7 +45,7 @@ const EpubViewer = ({ bookId, filePath, onClose }) => {
           ? renditionRef.current.currentLocation().start.percentage
           : 0;
 
-        await fetch(`http://localhost:3001/api/progress/${bookId}`, {
+        await fetch(`/api/progress/${bookId}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -159,7 +159,7 @@ const EpubViewer = ({ bookId, filePath, onClose }) => {
       {/* Reader */}
       <div className="flex-1 relative bg-surface">
         <ReactReader
-          url={`http://localhost:3001/pdf${filePath}`}
+          url={`/pdf${filePath}`}
           location={location}
           locationChanged={locationChanged}
           getRendition={handleRendition}

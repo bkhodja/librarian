@@ -19,7 +19,7 @@ const DuplicateManager = ({ onLibraryChanged }) => {
   const fetchDuplicates = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/api/duplicates');
+      const response = await fetch('/api/duplicates');
       const data = await response.json();
 
       if (data.success) {
@@ -57,7 +57,7 @@ const DuplicateManager = ({ onLibraryChanged }) => {
     }
 
     try {
-      const response = await fetch('http://localhost:3001/api/duplicates/merge', {
+      const response = await fetch('/api/duplicates/merge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -90,7 +90,7 @@ const DuplicateManager = ({ onLibraryChanged }) => {
     }
 
     try {
-      const response = await fetch('http://localhost:3001/api/duplicates/remove', {
+      const response = await fetch('/api/duplicates/remove', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

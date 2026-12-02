@@ -25,7 +25,7 @@ function AskBook({ book }) {
     if (!book?.id) return;
     let cancelled = false;
 
-    fetch(`http://localhost:3001/api/ask/${book.id}/available`)
+    fetch(`/api/ask/${book.id}/available`)
       .then((r) => r.json())
       .then((d) => { if (!cancelled) setAvailability(d); })
       .catch(() => { if (!cancelled) setAvailability({ available: false, indexed: false }); });
@@ -42,7 +42,7 @@ function AskBook({ book }) {
     notice.clear();
 
     try {
-      const response = await fetch(`http://localhost:3001/api/ask/${book.id}`, {
+      const response = await fetch(`/api/ask/${book.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question })

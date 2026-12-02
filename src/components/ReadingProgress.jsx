@@ -24,7 +24,7 @@ function ReadingProgress({ book, className = '', compact = false, onUpdate }) {
 
   const fetchProgress = async () => {
     try {
-      const response = await fetch(`http://localhost:3001/api/progress/books/${book.id}/progress`);
+      const response = await fetch(`/api/progress/books/${book.id}/progress`);
       const data = await response.json();
       setProgress(data);
       setCurrentPage(data.current_page || 0);
@@ -36,7 +36,7 @@ function ReadingProgress({ book, className = '', compact = false, onUpdate }) {
   const updateProgress = async (newPage) => {
     setLoading(true);
     try {
-      const response = await fetch(`http://localhost:3001/api/progress/books/${book.id}/progress`, {
+      const response = await fetch(`/api/progress/books/${book.id}/progress`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -63,7 +63,7 @@ function ReadingProgress({ book, className = '', compact = false, onUpdate }) {
 
   const markAsStarted = async () => {
     try {
-      const response = await fetch(`http://localhost:3001/api/progress/books/${book.id}/progress/start`, {
+      const response = await fetch(`/api/progress/books/${book.id}/progress/start`, {
         method: 'POST'
       });
 
@@ -80,7 +80,7 @@ function ReadingProgress({ book, className = '', compact = false, onUpdate }) {
 
   const markAsFinished = async () => {
     try {
-      const response = await fetch(`http://localhost:3001/api/progress/books/${book.id}/progress/finish`, {
+      const response = await fetch(`/api/progress/books/${book.id}/progress/finish`, {
         method: 'POST'
       });
 

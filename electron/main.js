@@ -33,7 +33,16 @@ function createWindow() {
     mainWindow.loadURL('http://localhost:5173');
     mainWindow.webContents.openDevTools();
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    // Load the UI from the server, not from disk: the UI calls the API with
+    // relative URLs, and a file:// page sends Origin: null, which the server
+    // refuses. The server was only just spawned, so retry until it answers.
+    const appUrl = 'http://127.0.0.1:3001';
+    mainWindow.webContents.on('did-fail-load', (_event, _code, _desc, url) => {
+      if (url.startsWith(appUrl)) {
+        setTimeout(() => mainWindow && mainWindow.loadURL(appUrl), 500);
+      }
+    });
+    mainWindow.loadURL(appUrl);
   }
 
   // Show window when ready

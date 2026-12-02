@@ -103,7 +103,7 @@ function App() {
     let book = books.find((b) => b.id === id);
     if (!book) {
       try {
-        const response = await fetch(`http://localhost:3001/api/books/${id}`);
+        const response = await fetch(`/api/books/${id}`);
         if (!response.ok) return;
         book = await response.json();
       } catch {
@@ -177,7 +177,7 @@ function App() {
   // Function to open PDF externally
   const handleOpenPDF = async (bookId) => {
     try {
-      const response = await fetch(`http://localhost:3001/api/books/${bookId}/open`, {
+      const response = await fetch(`/api/books/${bookId}/open`, {
         method: 'POST'
       });
       if (!response.ok) {
@@ -419,7 +419,7 @@ function App() {
   useEffect(() => {
     const fetchPreferences = async () => {
       try {
-        const response = await fetch('http://localhost:3001/api/preferences');
+        const response = await fetch('/api/preferences');
         const data = await response.json();
         setUserPreferences(data);
       } catch (error) {
@@ -471,7 +471,7 @@ function App() {
   const handleScanLibrary = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/api/scan?fast=true', {
+      const response = await fetch('/api/scan?fast=true', {
         method: 'POST',
       });
       const data = await response.json();
@@ -488,7 +488,7 @@ function App() {
   const handleGenerateThumbnails = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/api/books/thumbnails/batch', {
+      const response = await fetch('/api/books/thumbnails/batch', {
         method: 'POST',
       });
 
@@ -522,7 +522,7 @@ function App() {
     setAsking(true);
     try {
       const response = await fetch(
-        `http://localhost:3001/api/ai-tags/interpret?q=${encodeURIComponent(question)}`
+        `/api/ai-tags/interpret?q=${encodeURIComponent(question)}`
       );
       if (!response.ok) {
         appStatus.error('The local model is not available. Is Ollama running?');
@@ -578,7 +578,7 @@ function App() {
   const handleProcessBooks = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3001/api/process/batch?limit=10', {
+      const response = await fetch('/api/process/batch?limit=10', {
         method: 'POST',
       });
       const data = await response.json();
@@ -607,7 +607,7 @@ function App() {
       // Handle special "currently-reading" collection
       if (selectedCollection === 'currently-reading') {
         // First get all books that have reading progress
-        const progressResponse = await fetch('http://localhost:3001/api/progress/reading/all?status=reading');
+        const progressResponse = await fetch('/api/progress/reading/all?status=reading');
         const progressData = await progressResponse.json();
         if (stale()) return;
 
@@ -615,7 +615,7 @@ function App() {
         if (progressData.length > 0) {
           // Fetch full book details for the currently reading books
           const bookIds = progressData.map(item => item.id);
-          const booksResponse = await fetch(`http://localhost:3001/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=${section}`);
+          const booksResponse = await fetch(`/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=${section}`);
           const booksData = await booksResponse.json();
         if (stale()) return;
 
@@ -646,7 +646,7 @@ function App() {
         }
       } else if (selectedCollection === 'recently-added') {
         // A view over the whole section rather than a stored collection.
-        const response = await fetch(`http://localhost:3001/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=${section}`);
+        const response = await fetch(`/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=${section}`);
         const data = await response.json();
         if (stale()) return;
         setBooks(data.books || []);
@@ -654,7 +654,7 @@ function App() {
         setCollectionBooks([]);
       } else if (selectedSeries) {
         // Every issue of one magazine
-        const response = await fetch(`http://localhost:3001/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=magazine&series=${encodeURIComponent(selectedSeries)}`);
+        const response = await fetch(`/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=magazine&series=${encodeURIComponent(selectedSeries)}`);
         const data = await response.json();
         if (stale()) return;
         setBooks(data.books || []);
@@ -662,7 +662,7 @@ function App() {
         setCollectionBooks([]);
       } else if (selectedCollection) {
         // Regular collection
-        const response = await fetch(`http://localhost:3001/api/collections/${selectedCollection}`);
+        const response = await fetch(`/api/collections/${selectedCollection}`);
         const data = await response.json();
         if (stale()) return;
         console.log('Loaded collection books:', data);
@@ -670,7 +670,7 @@ function App() {
         setCollectionBooks(data.books || []);
       } else {
         // Everything in the section
-        const response = await fetch(`http://localhost:3001/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=${section}`);
+        const response = await fetch(`/api/books?limit=${LIBRARY_FETCH_LIMIT}&kind=${section}`);
         const data = await response.json();
         if (stale()) return;
         setBooks(data.books || []);
@@ -737,7 +737,7 @@ function App() {
     const ids = items.map((item) => item.id);
     setDeleting(true);
     try {
-      const response = await fetch('http://localhost:3001/api/books/bulk/delete', {
+      const response = await fetch('/api/books/bulk/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bookIds: ids })
@@ -777,7 +777,7 @@ function App() {
     try {
       switch (action) {
         case 'addTags':
-          const addTagsResponse = await fetch('http://localhost:3001/api/books/bulk/tags', {
+          const addTagsResponse = await fetch('/api/books/bulk/tags', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ bookIds, tags: params.tags })
@@ -807,7 +807,7 @@ function App() {
     if (!selectedCollection) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/collections/${selectedCollection}/books/${bookId}`, {
+      const response = await fetch(`/api/collections/${selectedCollection}/books/${bookId}`, {
         method: 'DELETE'
       });
 

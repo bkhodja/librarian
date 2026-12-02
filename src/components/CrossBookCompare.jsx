@@ -21,7 +21,7 @@ function CrossBookCompare() {
   const notice = useStatus();
 
   useEffect(() => {
-    fetch('http://localhost:3001/api/compare/options')
+    fetch('/api/compare/options')
       .then((r) => r.json())
       .then(setOptions)
       .catch(() => setOptions({ available: false, languages: [], tags: [] }));
@@ -39,7 +39,7 @@ function CrossBookCompare() {
       if (language) params.set('language', language);
       if (tag) params.set('tag', tag);
 
-      const response = await fetch(`http://localhost:3001/api/compare?${params}`);
+      const response = await fetch(`/api/compare?${params}`);
       const data = await response.json();
 
       if (data.error) notice.error(data.error);
@@ -54,7 +54,7 @@ function CrossBookCompare() {
   };
 
   const openAtPage = (book) => {
-    window.open(`http://localhost:3001/pdf${book.filePath}#page=${book.page}`, '_blank');
+    window.open(`/pdf${book.filePath}#page=${book.page}`, '_blank');
   };
 
   return (

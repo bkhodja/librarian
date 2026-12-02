@@ -61,8 +61,8 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
       clearTimeout(retry);
       try {
         const [counts, series] = await Promise.all([
-          fetch('http://localhost:3001/api/books/sections').then((r) => r.json()),
-          fetch('http://localhost:3001/api/books/series').then((r) => r.json())
+          fetch('/api/books/sections').then((r) => r.json()),
+          fetch('/api/books/series').then((r) => r.json())
         ]);
         setSections(counts);
         setTitles(Array.isArray(series) ? series : []);
@@ -95,7 +95,7 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
 
   const loadCollections = async () => {
     try {
-      const response = await fetch('http://localhost:3001/api/collections');
+      const response = await fetch('/api/collections');
       const data = await response.json();
       setCollections(data.collections || []);
 
@@ -110,7 +110,7 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
 
   const initializeDefaults = async () => {
     try {
-      await fetch('http://localhost:3001/api/collections/init-defaults', {
+      await fetch('/api/collections/init-defaults', {
         method: 'POST'
       });
       await loadCollections();
@@ -123,7 +123,7 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
     if (!newCollectionName.trim()) return;
 
     try {
-      const response = await fetch('http://localhost:3001/api/collections', {
+      const response = await fetch('/api/collections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newCollectionName })
@@ -148,7 +148,7 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
 
     try {
       setLoading(true);
-      const response = await fetch(`http://localhost:3001/api/collections/${collectionId}/books`, {
+      const response = await fetch(`/api/collections/${collectionId}/books`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bookIds: Array.from(selectedBookIds) })
@@ -177,7 +177,7 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
     if (!window.confirm('Are you sure you want to delete this collection?')) return;
 
     try {
-      const response = await fetch(`http://localhost:3001/api/collections/${id}`, {
+      const response = await fetch(`/api/collections/${id}`, {
         method: 'DELETE'
       });
 
@@ -199,7 +199,7 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
     setSuggesting(true);
     notice.clear();
     try {
-      const response = await fetch('http://localhost:3001/api/collections/suggest');
+      const response = await fetch('/api/collections/suggest');
       const data = await response.json();
       if (!response.ok) {
         notice.error(data.error || 'Could not get suggestions');
@@ -219,7 +219,7 @@ function CollectionsSidebar({ selectedCollection, section = 'book', onSelect, se
 
   const createSuggested = async (proposal) => {
     try {
-      const response = await fetch('http://localhost:3001/api/collections/suggest/create', {
+      const response = await fetch('/api/collections/suggest/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(proposal)
