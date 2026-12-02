@@ -87,10 +87,14 @@ describe('issue dates', () => {
   test('the formats the files arrive in', () => {
     expect(sortOf('The New Yorker - October 12, 2026')).toBe(20261012);
     expect(sortOf('The New Yorker 07.20.2026')).toBe(20260720);
+    expect(sortOf('The New Yorker 08.3.20260')).toBe(20260803);
     expect(sortOf('Food & Wine USA 08.2026')).toBe(20260800);
     expect(sortOf('The Economist UK Edition 17th23rd October, 2026')).toBe(20261017);
     expect(sortOf('The Economist - 7 -13 November, 2026')).toBe(20261107);
     expect(sortOf('FT Asia 2026-12-01')).toBe(20261201);
+    expect(sortOf('Daily-Mail-11-nov-2026')).toBe(20261111);
+    expect(sortOf('New Scientist US No 3617, October 1723, 2026')).toBe(20261017);
+    expect(sortOf('Maxim USA - July 2019')).toBe(20190700);
     expect(sortOf('The Local Palate - Winter 2026 2027')).toBe(20261200);
     expect(sortOf('Vogue No. 1073 - Décembre 2026 - Janvier 2027')).toBe(20261200);
     expect(sortOf('BBC Top Gear UK 2026-12')).toBe(20261200);
@@ -110,6 +114,8 @@ describe('issue dates', () => {
     expect(sortOf('Daily News Thu, 11 05 26', '2026-11-06 10:00:00')).toBe(20261105);
     expect(sortOf('Newsweek 06.11.26 int', '2026-11-07 10:00:00')).toBe(20261106);
     expect(sortOf('Time 09.11.26', '2026-11-10 10:00:00')).toBe(20261109);
+    expect(sortOf('Chicago-Tribune-05-11-2026', '2026-11-06 10:00:00')).toBe(20261105);
+    expect(sortOf('The New York Times International Edition 2026 11 30')).toBe(20261130);
     // Nothing to go by: month first.
     expect(parseIssueDate('The New Yorker 07.06.2026')).toMatchObject({ year: 2026, month: 7, day: 6 });
   });

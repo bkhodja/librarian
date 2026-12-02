@@ -212,12 +212,15 @@ function parseIssueDate(text = '', near = null) {
   };
   const fullYear = (y) => (y < 100 ? 2000 + y : y);
 
-  // 2026-08-01, 2026-12
-  if ((m = s.match(/(?<!\d)((?:19|20)\d\d)-(\d\d)(?:-(\d\d))?(?!\d)/)) && validMonth(+m[2])) {
-    [year, month, day] = [+m[1], +m[2], +(m[3] || 0)];
+  // 2026-08-01, "2026 11 30" (underscores in the file name), 2026-12
+  if ((m = s.match(/(?<!\d)((?:19|20)\d\d)[-. ](\d\d)[-. ](\d\d)(?!\d)/)) && validMonth(+m[2]) && validDay(+m[3])) {
+    [year, month, day] = [+m[1], +m[2], +m[3]];
+  } else if ((m = s.match(/(?<!\d)((?:19|20)\d\d)-(\d\d)(?!\d)/)) && validMonth(+m[2])) {
+    [year, month] = [+m[1], +m[2]];
   }
-  // 07.20.2026, 06.11.26, "11 05 26"
-  if (!year && (m = s.match(/(?<!\d)(\d{1,2})[./ ](\d{1,2})[./ ]((?:19|20)\d\d|\d\d)(?!\d)/))) {
+  // 07.20.2026, 06.11.26, "11 05 26", 05-11-2026, and 08.3.20260 with its
+  // stray digit after the year
+  if (!year && (m = s.match(/(?<!\d)(\d{1,2})[./ -](\d{1,2})[./ -]((?:19|20)\d\d|\d\d)(?!\d\d)/))) {
     setFromPair(+m[1], +m[2], fullYear(+m[3]));
   }
   // 08.2026
@@ -244,9 +247,10 @@ function parseIssueDate(text = '', near = null) {
     if (word) {
       month = monthNumber(word[1]);
       // "October 12", "12 October", "10. November"
-      const after = s.slice(word.index + word[0].length).match(/^[\s.]+(\d{1,2})(?!\d)/);
+      // "October 1723" is the 17th to the 23rd.
+      const after = s.slice(word.index + word[0].length).match(/^[\s.\-]+(?!(?:19|20)\d\d)(\d{1,2})(?:\d\d)?(?!\d)/);
       // A range gives the first day: "7 -13 November", "17th23rd October".
-      const before = s.slice(0, word.index).match(/(?<!\d)(\d{1,2})(?:st|nd|rd|th)?(?:\s*[-–]\s*\d{1,2}(?:st|nd|rd|th)?|\d{1,2}(?:st|nd|rd|th))?[\s.]*$/);
+      const before = s.slice(0, word.index).match(/(?<!\d)(\d{1,2})(?:st|nd|rd|th)?(?:\s*[-–]\s*\d{1,2}(?:st|nd|rd|th)?|\d{1,2}(?:st|nd|rd|th))?[\s.\-]*$/);
       day = +(before?.[1] || after?.[1] || 0);
       if (!validDay(day)) day = 0;
     } else {
@@ -296,8 +300,11 @@ function issueDate(row) {
   }
 
   if (!d.year) {
-    if (!addedOk) return { sort: 0, issue: d.issue, label: '', estimated: true };
+    if (!addedOk) return { sort: 0, issue: d.issue, label: '', estimated: true, year: 0, month: 0, day: 0 };
     return {
+      year: 0,
+      month: 0,
+      day: 0,
       sort: added.getUTCFullYear() * 10000 + (added.getUTCMonth() + 1) * 100 + added.getUTCDate(),
       issue: d.issue,
       label: '',
@@ -307,7 +314,15 @@ function issueDate(row) {
 
   const monthName = d.month ? MONTH_PREFIX[d.month - 1].replace(/^./, (c) => c.toUpperCase()) : '';
   const label = d.day ? `${d.day} ${monthName} ${d.year}` : monthName ? `${monthName} ${d.year}` : String(d.year);
-  return { sort: d.year * 10000 + d.month * 100 + d.day, issue: d.issue, label, estimated: false };
+  return {
+    sort: d.year * 10000 + d.month * 100 + d.day,
+    issue: d.issue,
+    label,
+    estimated: false,
+    year: d.year,
+    month: d.month,
+    day: d.day
+  };
 }
 
 module.exports = { cleanName, identify, groupMagazines, parseIssueDate, issueDate };
