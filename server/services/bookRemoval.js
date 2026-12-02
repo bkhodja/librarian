@@ -14,7 +14,11 @@
 const fs = require('fs').promises;
 const os = require('os');
 const path = require('path');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
 const { db } = require('../database/init');
+
+const execFileAsync = promisify(execFile);
 
 const THUMBNAILS_DIR = path.join(__dirname, '../../public/thumbnails');
 
@@ -28,10 +32,32 @@ async function exists(p) {
   try { await fs.access(p); return true; } catch { return false; }
 }
 
-/** Move a file to the Trash. Returns where it went, or null if it was already gone. */
-async function trashFile(filePath) {
-  if (!(await exists(filePath))) return null;
+/**
+ * Ask macOS to trash the file (NSFileManager trashItemAtURL, through
+ * osascript). The Trash folders are privacy-protected: without Full Disk
+ * Access a process may not create or even list /Volumes/<drive>/.Trashes/<uid>
+ * and mkdir fails with EPERM. The system call needs no such grant, and it
+ * also applies the Finder's naming and "Put Back" bookkeeping.
+ */
+const TRASH_SCRIPT = `function run(argv) {
+  ObjC.import('Foundation');
+  var out = $(), err = $();
+  var ok = $.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError(
+    $.NSURL.fileURLWithPath(argv[0]), out, err);
+  if (!ok) throw new Error(ObjC.unwrap(err.localizedDescription));
+  return ObjC.unwrap(out.path);
+}`;
 
+async function trashWithSystem(filePath) {
+  const { stdout } = await execFileAsync(
+    '/usr/bin/osascript', ['-l', 'JavaScript', '-e', TRASH_SCRIPT, filePath],
+    { timeout: 30000 }
+  );
+  return stdout.trim() || null;
+}
+
+/** Move the file into the Trash folder ourselves. Needs Full Disk Access on macOS. */
+async function trashByRename(filePath) {
   const dir = trashDirFor(filePath);
   await fs.mkdir(dir, { recursive: true });
 
@@ -45,6 +71,27 @@ async function trashFile(filePath) {
 
   await fs.rename(filePath, target);
   return target;
+}
+
+/** Move a file to the Trash. Returns where it went, or null if it was already gone. */
+async function trashFile(filePath) {
+  if (!(await exists(filePath))) return null;
+
+  if (process.platform === 'darwin') {
+    try {
+      return await trashWithSystem(filePath);
+    } catch (systemError) {
+      // osascript missing or refused: fall back to moving it ourselves, and
+      // report the system's reason if that fails too.
+      try {
+        return await trashByRename(filePath);
+      } catch (renameError) {
+        const reason = String(systemError.stderr || systemError.message).trim().split('\n').pop();
+        throw new Error(`${renameError.message}; the system Trash call also failed: ${reason}`);
+      }
+    }
+  }
+  return trashByRename(filePath);
 }
 
 /**
