@@ -94,7 +94,13 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: ${{ matrix.os }}-build
-        path: dist/
+        # The installers only. dist/ also holds the unpacked app and the
+        # built interface, which made each artifact 0.8-1.7 GB.
+        path: |
+          dist/*.dmg
+          dist/*.exe
+          dist/*.AppImage
+          dist/*.snap
         retention-days: 5
 
   release:
