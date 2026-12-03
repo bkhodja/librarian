@@ -7,6 +7,15 @@ import ModalPortal from './ModalPortal';
 // Configure worker from local file
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
+/** The page to open at: where reading stopped, unless it never began or is done. */
+export function resumePage(progress) {
+  const page = Number(progress?.current_page) || 0;
+  const total = Number(progress?.total_pages) || 0;
+  if (page < 1) return 1;
+  if (progress.finished_reading || (total > 0 && page >= total)) return 1;
+  return page;
+}
+
 function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null, onProgressUpdate }) {
   const [numPages, setNumPages] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
@@ -18,14 +27,42 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
   const [pageWidth, setPageWidth] = useState(null);
   const [autoFitMode, setAutoFitMode] = useState(false);
   const containerRef = useRef(null);
-  const lastSaveRef = useRef(Date.now());
+  const lastSaveRef = useRef(0);
   const autoSaveTimerRef = useRef(null);
+  // The book whose saved page has been read. Until then the page on screen
+  // is not this book's, and must not be saved as if it were. It is state, not
+  // a ref, so a save queued by an earlier render cannot pass the check later.
+  const [resumedBook, setResumedBook] = useState(null);
 
-  // Fetch initial progress
+  // Open each book at its own page: where it was left, or the first page for
+  // one never opened or already finished. The viewer stays mounted between
+  // books, so everything the last one left behind is cleared first.
   useEffect(() => {
-    if (book?.id && isOpen) {
-      fetchProgress();
-    }
+    if (!book?.id || !isOpen) return;
+    let stale = false;
+    setResumedBook(null);
+    lastSaveRef.current = 0;
+    setPageNumber(1);
+    setNumPages(null);
+    setProgress(null);
+    setLoading(true);
+    setError(null);
+
+    (async () => {
+      let data = null;
+      try {
+        const response = await fetch(`/api/progress/books/${book.id}/progress`);
+        if (response.ok) data = await response.json();
+      } catch (error) {
+        console.error('Error fetching progress:', error);
+      }
+      if (stale) return;
+      setProgress(data);
+      setPageNumber(resumePage(data));
+      setResumedBook(book.id);
+    })();
+
+    return () => { stale = true; };
   }, [book?.id, isOpen]);
 
   // Auto-save timer
@@ -46,27 +83,12 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
     }
   }, [isOpen, book?.id, pageNumber]);
 
-  const fetchProgress = async () => {
-    try {
-      const response = await fetch(`/api/progress/books/${book.id}/progress`);
-      const data = await response.json();
-      setProgress(data);
+  const saveProgress = useCallback(async (currentPage, force = false) => {
+    if (!book?.id || !numPages || resumedBook !== book.id) return;
 
-      // Resume from last read page
-      if (data.current_page && data.current_page > 0) {
-        setPageNumber(data.current_page);
-      }
-    } catch (error) {
-      console.error('Error fetching progress:', error);
-    }
-  };
-
-  const saveProgress = useCallback(async (currentPage) => {
     // Debounce saves - don't save more than once every 5 seconds
     const now = Date.now();
-    if (now - lastSaveRef.current < 5000) return;
-
-    if (!book?.id || !numPages) return;
+    if (!force && now - lastSaveRef.current < 5000) return;
 
     setIsSaving(true);
     lastSaveRef.current = now;
@@ -94,7 +116,7 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
     } finally {
       setIsSaving(false);
     }
-  }, [book?.id, numPages]);
+  }, [book?.id, numPages, resumedBook]);
 
   // Calculate optimal page width and scale based on container
   useEffect(() => {
@@ -137,6 +159,8 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
   const onDocumentLoadSuccess = ({ numPages }) => {
     setNumPages(numPages);
     setLoading(false);
+    // A saved page past the end (the file was replaced by a shorter one).
+    setPageNumber((page) => Math.min(page, numPages));
 
     // Update total pages if different
     if (book?.page_count !== numPages) {
@@ -211,7 +235,7 @@ function PDFViewer({ book, filePath, isOpen, onClose, isDark, searchTerm = null,
 
   const handleClose = async () => {
     // Save progress before closing
-    await saveProgress(pageNumber);
+    await saveProgress(pageNumber, true);
 
     // Notify parent component that progress was updated
     if (onProgressUpdate) {

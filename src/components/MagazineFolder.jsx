@@ -3,9 +3,7 @@ import React from 'react';
 /**
  * One magazine, as a folder: every edition's issues are inside.
  *
- * The picture is the magazine's own logo, taken from where it is always
- * printed: the masthead across the top of the latest cover. Nothing is
- * fetched or stored, and it follows a redesign by itself.
+ * The picture is the latest issue's cover, whole, the size a book's is.
  */
 function MagazineFolder({ folder, onOpen }) {
   const { name, count, latest } = folder;
@@ -24,14 +22,14 @@ function MagazineFolder({ folder, onOpen }) {
         className="absolute -top-2 left-3 h-2.5 w-14 rounded-t-md border border-b-0 border-hairline bg-surface"
       />
 
-      {/* Masthead */}
-      <div className="relative aspect-[5/2] w-full overflow-hidden rounded-t-lg bg-surface-sunken">
+      {/* Latest cover */}
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-t-lg bg-surface-sunken">
         {cover ? (
           <img
             src={cover}
             alt=""
             loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover object-top"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center px-3 text-center text-sm font-semibold text-ink-muted">

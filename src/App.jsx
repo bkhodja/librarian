@@ -1391,6 +1391,7 @@ function App() {
 
       {/* PDF Viewer */}
       <PDFViewer
+        key={currentPdfBook?.id ?? 'closed'}
         book={currentPdfBook}
         filePath={currentPdfBook?.file_path}
         isOpen={pdfViewerOpen}
