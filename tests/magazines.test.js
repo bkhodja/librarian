@@ -74,6 +74,11 @@ describe('one folder per magazine', () => {
     ]);
   });
 
+  test('a month at the end of a folder name is not part of the magazine', () => {
+    expect(identify('Interni.Italia.Ottobre.TruePDF').base).toBe('Interni Italia');
+    expect(folders([issue('B.Z')])).toEqual({ 'B.Z.': 1 });
+  });
+
   test('"The" does not split a magazine', () => {
     expect(folders([issue('Boston Globe'), issue('The Boston Globe'), issue('The Boston Globe')]))
       .toEqual({ 'The Boston Globe': 3 });

@@ -28,6 +28,7 @@ const ALIASES = {
   'la times': 'los angeles times',
   'ny daily news': 'new york daily news',
   'daily newa': 'daily news',
+  'dauly news sun': 'daily news',
   'neue zuercher zeitung': 'neue zurcher zeitung',
   'suddeutsche zeitung vom': 'suddeutsche zeitung',
   'frankfurter allgemeine zeitung faz': 'frankfurter allgemeine zeitung',
@@ -39,6 +40,8 @@ const ALIASES = {
 
 // What to call a folder whose key came from an abbreviation.
 const DISPLAY = {
+  'b z': 'B.Z.',
+  'boston globe': 'The Boston Globe',
   'financial times': 'Financial Times',
   'new york times': 'The New York Times',
   'wall street journal': 'The Wall Street Journal',
@@ -58,7 +61,9 @@ function cleanName(raw = '') {
     .replace(/\btrue\s*pdf\b/gi, ' ')
     .replace(/\([^)]*\)/g, ' ') // "(Web Edition)"
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim()
+    // "Interni Italia Ottobre": the month of the issue, not part of the name.
+    .replace(/(\S+ \S+) (?:ottobre|octobre|novembre|dicembre|settembre|septembre)$/i, '$1');
   return name;
 }
 
