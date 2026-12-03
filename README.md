@@ -308,9 +308,9 @@ first.
 - `scripts/retag-books.js`: normalise tags and tag untagged books
 - `scripts/repair-thumbnails.js`: redraw covers that are only grey stand-ins
   (`--dry-run` lists them)
-- `scripts/rename-magazines.js`: name every issue `Magazine - 2026-11-11
-  (Edition).pdf`. Prints the plan; renames only with `--apply`, and writes a
-  log that `--undo` reverses
+- `scripts/rename-magazines.js`: name every issue `The Wall Street Journal
+  2026-12-02.pdf` (a monthly takes its month's last day). Prints the plan;
+  renames only with `--apply`, and writes a log that `--undo` reverses
 - `scripts/profile-books.js`: difficulty profiles for the library chat
   (`--tag=databases`, `--ids=12,40`, `--limit=50`)
 - `scripts/repair-metadata.js`: fix titles and authors locally, then by ISBN

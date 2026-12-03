@@ -2,9 +2,9 @@
 /**
  * Give every magazine issue the same kind of file name:
  *
- *   <Magazine> - <date>[ (<Edition>)].pdf
- *   The Economist - 2026-07-25 (UK).pdf
- *   Wired - 2027-01.pdf
+ *   <Magazine> <YYYY-MM-DD>.pdf
+ *   The Wall Street Journal 2026-12-02.pdf
+ *   Wired 2027-01-31.pdf        (a monthly: the last day of its month)
  *
  * The magazine and the date are the ones the library already shows
  * (server/services/magazines.js). Files stay in the folder they are in.
@@ -15,6 +15,7 @@
  *   node scripts/rename-magazines.js --all           every rename in the plan
  *   node scripts/rename-magazines.js --apply         rename, and write an undo log
  *   node scripts/rename-magazines.js --undo <log>    put the old names back
+ *   ... --only "The Economist"                       only folders starting so
  *
  * Left alone: an issue whose name gives no month (a date could only be
  * guessed, and a special edition's name is all that says what it is).
@@ -26,12 +27,13 @@
 const fs = require('fs');
 const path = require('path');
 const { db } = require('../server/database/init');
-const { identify, groupMagazines, issueDate } = require('../server/services/magazines');
+const { groupMagazines, issueDate } = require('../server/services/magazines');
 
 const args = process.argv.slice(2);
 const APPLY = args.includes('--apply');
 const SHOW_ALL = args.includes('--all');
 const UNDO = args.includes('--undo') ? args[args.indexOf('--undo') + 1] : null;
+const ONLY = args.includes('--only') ? args[args.indexOf('--only') + 1].toLowerCase() : null;
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -59,18 +61,11 @@ function buildPlan() {
       continue;
     }
 
+    // The official name and a full date, nothing else. An issue dated only
+    // to a month takes the month's last day.
     const magazine = folders.get(row.id).name;
-    const source = identify(row.series || file);
-    // What the folder name says beyond the magazine: "UK", "Asia".
-    let edition = row.series && source.clean.length > source.base.length
-      ? source.clean.slice(source.base.length).trim()
-      : '';
-    if (/^(magazine|edition)$/i.test(edition)) edition = '';
-    // A folder that kept its edition in its name already says it.
-    if (edition && magazine.toLowerCase().endsWith(edition.toLowerCase())) edition = '';
-
-    const date = `${d.year}-${pad(d.month)}${d.day ? `-${pad(d.day)}` : ''}`;
-    const base = safe(`${magazine} - ${date}${edition ? ` (${edition})` : ''}`);
+    const day = d.day || new Date(d.year, d.month, 0).getDate();
+    const base = safe(`${magazine} ${d.year}-${pad(d.month)}-${pad(day)}`);
     const dir = path.dirname(row.file_path);
 
     if (path.join(dir, base + ext.toLowerCase()) === row.file_path) {
@@ -89,6 +84,10 @@ function buildPlan() {
       target = path.join(dir, `${base} ${n}${ext.toLowerCase()}`);
     }
     taken.add(target.toLowerCase());
+    if (target === row.file_path) {
+      plan.same.push(row);
+      continue;
+    }
     plan.rename.push({ id: row.id, from: row.file_path, to: target });
   }
   return plan;
@@ -137,6 +136,7 @@ if (UNDO) {
 }
 
 const plan = buildPlan();
+if (ONLY) plan.rename = plan.rename.filter((m) => rel(m.from).toLowerCase().startsWith(ONLY));
 console.log(`\n${plan.rename.length} to rename, ${plan.same.length} already named this way, ` +
   `${plan.noMonth.length} left alone (no month in the name), ${plan.missing.length} missing on disk.\n`);
 
