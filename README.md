@@ -323,14 +323,17 @@ first.
 ### Tests and CI
 
 `npm test` runs Jest against a temporary database and fake library folders,
-with Ollama and the embedding model mocked where needed. Every push to `main`
-runs GitHub Actions:
+with Ollama and the embedding model mocked where needed. GitHub Actions runs
+on every pull request and push:
 
 - the tests,
+- the docs lint,
 - the build,
-- `npm audit --audit-level=high`,
-- Electron packages for macOS, Windows and Linux,
-- a draft release.
+- `npm audit --audit-level=high`.
+
+A push to `main`, a version tag (`v*`) or a run started by hand also builds
+the Electron packages for macOS, Windows and Linux; a push to `main` then
+drafts a release.
 
 ## Documentation
 
