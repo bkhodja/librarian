@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import BookDetailModal from './components/BookDetailModal';
 import BookCard from './components/BookCard';
-import FilterSelect from './components/FilterSelect';
+import Combobox from './components/Combobox';
 import StatusNote, { useStatus } from './components/StatusNote';
 import BulkActionsModal from './components/BulkActionsModal';
 import CollectionsSidebar from './components/CollectionsSidebar';
@@ -28,6 +28,17 @@ const PAGE_SIZE = 60;
 const LIBRARY_FETCH_LIMIT = 100000;
 
 const SEEN_KEY = 'librarian:booksSeenAt';
+
+const FILTER_INPUT =
+  'h-7 rounded-md border border-hairline bg-surface px-2 text-xs text-ink placeholder:text-ink-muted transition-colors hover:border-ink-faint focus:border-accent focus:outline-none';
+
+// Filter value for "no known year". Same idea as UNTAGGED below.
+const NO_YEAR = '__no_year__';
+
+// The year a book is filed under: for a magazine the year of the issue, read
+// from its name, which says more than whatever the PDF claims.
+const yearOf = (book) =>
+  (book.kind === 'magazine' && book.issue_year) || book.publication_year || null;
 
 // Filter value for "has no tags at all". Not a real tag — storing one would
 // make the book tagged, and it would show up as a subject everywhere else.
@@ -167,6 +178,7 @@ function App() {
   const [selectedAuthor, setSelectedAuthor] = useState('');
   const [selectedFileType, setSelectedFileType] = useState('');
   const [selectedLanguage, setSelectedLanguage] = useState('');
+  const [selectedYear, setSelectedYear] = useState('');
   const [sortBy, setSortBy] = useState('title'); // title, date_added, file_size
   const [sortOrder, setSortOrder] = useState('asc'); // asc, desc
 
@@ -218,10 +230,10 @@ function App() {
     }
 
     // Ordered by name, not by count. Counts change under the user — the
-    // background tagger revises them whenever books are added — and reordering
-    // a <select>'s options while one is chosen moves the selection to whatever
-    // lands at that index. Alphabetical is stable and easy to scan; the count
-    // beside each tag still says how many books it will show.
+    // background tagger revises them whenever books are added — and a list
+    // that reshuffles while it is open is hard to read. Alphabetical is stable
+    // and easy to scan; the count beside each tag still says how many books
+    // it will show.
     return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [books]);
 
@@ -237,6 +249,18 @@ function App() {
     return ext;
   }).filter(Boolean))].sort();
   const allLanguages = [...new Set(books.map(book => book.language).filter(Boolean))].sort();
+
+  // Years newest first, each with how many books it holds.
+  const { yearCounts, noYearCount } = React.useMemo(() => {
+    const counts = new Map();
+    let none = 0;
+    for (const book of books) {
+      const year = yearOf(book);
+      if (year) counts.set(year, (counts.get(year) || 0) + 1);
+      else none += 1;
+    }
+    return { yearCounts: [...counts.entries()].sort((a, b) => b[0] - a[0]), noYearCount: none };
+  }, [books]);
 
   // Enhanced filtering and sorting
   const filteredAndSortedBooks = React.useMemo(() => {
@@ -268,6 +292,11 @@ function App() {
       const matchesLanguage = !selectedLanguage ||
         book.language === selectedLanguage;
 
+      // Year filter
+      const bookYear = yearOf(book);
+      const matchesYear = !selectedYear ||
+        (selectedYear === NO_YEAR ? !bookYear : String(bookYear) === selectedYear);
+
       // Adult content filter
       const matchesAdultFilter = !userPreferences.hide_adult_content ||
         !book.is_adult || book.is_adult === 0;
@@ -276,7 +305,7 @@ function App() {
       let matchesAsk = true;
       if (askConstraints) {
         const { yearFrom, yearTo, addedWithinDays, tags: askTags } = askConstraints;
-        const year = book.publication_year;
+        const year = bookYear;
 
         if (yearFrom && (!year || year < yearFrom)) matchesAsk = false;
         if (yearTo && (!year || year > yearTo)) matchesAsk = false;
@@ -292,7 +321,7 @@ function App() {
         }
       }
 
-      return matchesSearch && matchesTags && matchesAuthor && matchesFileType && matchesLanguage && matchesAdultFilter && matchesAsk;
+      return matchesSearch && matchesTags && matchesAuthor && matchesFileType && matchesLanguage && matchesYear && matchesAdultFilter && matchesAsk;
     });
 
     // Apply sorting
@@ -333,7 +362,7 @@ function App() {
     }
 
     return filtered;
-  }, [books, searchQuery, selectedTag, selectedAuthor, selectedFileType, selectedLanguage, sortBy, sortOrder, userPreferences, selectedCollection, askConstraints]);
+  }, [books, searchQuery, selectedTag, selectedAuthor, selectedFileType, selectedLanguage, selectedYear, sortBy, sortOrder, userPreferences, selectedCollection, askConstraints]);
 
   const visibleBooks = React.useMemo(
     () => filteredAndSortedBooks.slice(0, visibleCount),
@@ -345,7 +374,7 @@ function App() {
   // Magazines open on folders, one per magazine. Searching or filtering
   // looks for issues, so it shows issues.
   const filtersActive = Boolean(
-    searchQuery || selectedTag || selectedAuthor || selectedFileType || selectedLanguage || askConstraints
+    searchQuery || selectedTag || selectedAuthor || selectedFileType || selectedLanguage || selectedYear || askConstraints
   );
   const showFolders = section === 'magazine' && !selectedCollection && !filtersActive;
   const [folderSort, setFolderSort] = useState('latest');
@@ -416,7 +445,7 @@ function App() {
   // A new filter or sort should start from the top again.
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [searchQuery, selectedTag, selectedAuthor, selectedFileType, selectedLanguage, sortBy, sortOrder, selectedCollection, section]);
+  }, [searchQuery, selectedTag, selectedAuthor, selectedFileType, selectedLanguage, selectedYear, sortBy, sortOrder, selectedCollection, section]);
 
   // Extend the rendered slice when the sentinel below the grid comes into view.
   useEffect(() => {
@@ -1111,49 +1140,72 @@ function App() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {/* Tag Filter */}
           {allTags.length > 0 && (
-            <FilterSelect
-              className="h-7 max-w-[12rem] rounded-md border border-hairline bg-surface px-2 text-xs text-ink transition-colors hover:border-ink-faint focus:border-accent focus:outline-none"
+            <Combobox
+              className="w-44"
+              inputClassName={FILTER_INPUT}
               value={selectedTag}
-              onChange={(e) => setSelectedTag(e.target.value)}
+              onChange={setSelectedTag}
               placeholder="All tags"
-              title="Filter by subject tag"
+              title="Filter by subject tag — type to find one"
               options={[
                 ...(untaggedCount > 0
-                  ? [{ value: UNTAGGED, label: `— untagged (${untaggedCount})` }]
+                  ? [{ value: UNTAGGED, label: '— untagged', count: untaggedCount }]
                   : []),
-                ...tagCounts.map(([tag, count]) => ({ value: tag, label: `${tag} (${count})` }))
+                ...tagCounts.map(([tag, count]) => ({ value: tag, label: tag, count }))
               ]}
             />
           )}
 
           {/* Author Filter */}
           {allAuthors.length > 0 && (
-            <FilterSelect
-              className="h-7 max-w-[12rem] rounded-md border border-hairline bg-surface px-2 text-xs text-ink transition-colors hover:border-ink-faint focus:border-accent focus:outline-none"
+            <Combobox
+              className="w-44"
+              inputClassName={FILTER_INPUT}
               value={selectedAuthor}
-              onChange={(e) => setSelectedAuthor(e.target.value)}
-              placeholder="All Authors"
+              onChange={setSelectedAuthor}
+              placeholder="All authors"
+              title="Filter by author — type to find one"
               options={allAuthors.map((author) => ({ value: author, label: author }))}
             />
           )}
 
           {/* File Type Filter */}
-          <FilterSelect
-            className="h-7 max-w-[12rem] rounded-md border border-hairline bg-surface px-2 text-xs text-ink transition-colors hover:border-ink-faint focus:border-accent focus:outline-none"
+          <Combobox
+            className="w-24"
+            inputClassName={FILTER_INPUT}
             value={selectedFileType}
-            onChange={(e) => setSelectedFileType(e.target.value)}
-            placeholder="All Types"
+            onChange={setSelectedFileType}
+            placeholder="All types"
+            title="Filter by file type"
             options={allFileTypes.map((type) => ({ value: type, label: type.toUpperCase() }))}
           />
 
           {/* Language Filter */}
           {allLanguages.length > 0 && (
-            <FilterSelect
-              className="h-7 max-w-[12rem] rounded-md border border-hairline bg-surface px-2 text-xs text-ink transition-colors hover:border-ink-faint focus:border-accent focus:outline-none"
+            <Combobox
+              className="w-32"
+              inputClassName={FILTER_INPUT}
               value={selectedLanguage}
-              onChange={(e) => setSelectedLanguage(e.target.value)}
-              placeholder="All Languages"
+              onChange={setSelectedLanguage}
+              placeholder="All languages"
+              title="Filter by language"
               options={allLanguages.map((lang) => ({ value: lang, label: lang }))}
+            />
+          )}
+
+          {/* Year Filter */}
+          {yearCounts.length > 0 && (
+            <Combobox
+              className="w-24"
+              inputClassName={FILTER_INPUT}
+              value={selectedYear}
+              onChange={setSelectedYear}
+              placeholder="All years"
+              title={section === 'magazine' ? 'Filter by the year of the issue' : 'Filter by publishing year'}
+              options={[
+                ...(noYearCount > 0 ? [{ value: NO_YEAR, label: '— no year', count: noYearCount }] : []),
+                ...yearCounts.map(([year, count]) => ({ value: String(year), label: String(year), count }))
+              ]}
             />
           )}
 
@@ -1179,13 +1231,14 @@ function App() {
           </div>
 
           {/* Clear Filters */}
-          {(selectedTag || selectedAuthor || selectedFileType || selectedLanguage || askConstraints) && (
+          {(selectedTag || selectedAuthor || selectedFileType || selectedLanguage || selectedYear || askConstraints) && (
             <button
               onClick={() => {
                 setSelectedTag('');
                 setSelectedAuthor('');
                 setSelectedFileType('');
                 setSelectedLanguage('');
+                setSelectedYear('');
                 setAskConstraints(null);
                 appStatus.clear();
               }}
@@ -1356,6 +1409,7 @@ function App() {
       <BookDetailModal
         book={selectedBook}
         isOpen={isModalOpen}
+        allTags={allTags}
         onClose={() => {
           setIsModalOpen(false);
           setSelectedBook(null);
