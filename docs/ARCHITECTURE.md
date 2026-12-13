@@ -62,7 +62,7 @@ flowchart LR
   end
 
   OCR["OCR child process<br/>nice -n 15<br/>Apple Vision / Tesseract"]
-  Ollama["Ollama :11434<br/>qwen3.6:35b-a3b, gemma3:4b"]
+  Ollama["Ollama :11434<br/>qwen4:35b-a3b, gemma4:e4b"]
   DB[("SQLite<br/>data/librarian.db")]
   Files[("/Volumes/Storage<br/>Books/ · Magazines/")]
   Trash[("Drive Trash<br/>.Trashes/&lt;uid&gt;")]
@@ -235,7 +235,7 @@ flowchart TD
   G -->|scanned| I["OCR child under nice<br/>Apple Vision, else Tesseract<br/>smallest scans first"]
   I --> H
   E --> J["Subject tags<br/>local model, fixed vocabulary<br/>keyword fallback"]
-  J --> K["Adult check<br/>gemma3:4b, qwen verifies yeses"]
+  J --> K["Adult check<br/>gemma4:e4b, qwen verifies yeses"]
   J --> L["Embedding<br/>title · author · tags · description"]
   H --> M["Difficulty profile (books)<br/>opening pages → level 1–5"]
   E -.->|"poor title/author + ISBN<br/>(books only)"| N["Open Library / Google Books"]
@@ -337,8 +337,8 @@ Availability is probed with a 3-second request and cached for a minute.
 
 | Task | Model | Notes |
 | --- | --- | --- |
-| Tagging | `OLLAMA_MODEL` (qwen3.6:35b-a3b) | Up to 3 tags from the vocabulary; aliases fold near-misses ("postgres" → `databases`). Misses go to `OLLAMA_TAG_FALLBACK_MODEL`; without Ollama, keyword tagging |
-| Adult check | `OLLAMA_ADULT_MODEL` (gemma3:4b), verified by `OLLAMA_VERIFY_MODEL` | Hiding a book is a visible mistake, so a flag needs both models to agree |
+| Tagging | `OLLAMA_MODEL` (qwen4:35b-a3b) | Up to 3 tags from the vocabulary; aliases fold near-misses ("postgres" → `databases`). Misses go to `OLLAMA_TAG_FALLBACK_MODEL`; without Ollama, keyword tagging |
+| Adult check | `OLLAMA_ADULT_MODEL` (gemma4:e4b), verified by `OLLAMA_VERIFY_MODEL` | Hiding a book is a visible mistake, so a flag needs both models to agree |
 | Ask a book | `OLLAMA_MODEL` | Retrieves the book's best-matching pages by FTS5. Answers only from them, citing pages; a cited page that wasn't retrieved is dropped; says "not answered by this book" otherwise |
 | Compare across books | `OLLAMA_MODEL` | Ranks books by how many pages teach the topic, one title per book, and shows each book's best passage |
 | Summaries | `SUMMARY_MODEL` or `OLLAMA_MODEL` | Single pass, map-reduce, or sampled, by length. An extractive excerpt without Ollama |
@@ -347,9 +347,9 @@ Availability is probed with a 3-second request and cached for a minute.
 | Library chat | `CHAT_MODEL` or `OLLAMA_MODEL` | See below |
 | Embeddings | transformers.js, not Ollama | `paraphrase-multilingual-MiniLM-L12-v2`, about 145 MB, downloaded once |
 
-Using one model for every task means it stays loaded. qwen3.6:35b-a3b is a
+Using one model for every task means it stays loaded. qwen4:35b-a3b is a
 mixture-of-experts model with about 3B parameters active per token; it needs
-about 24 GB of RAM. On a smaller machine set `OLLAMA_MODEL=gemma3:4b`.
+about 24 GB of RAM. On a smaller machine set `OLLAMA_MODEL=gemma4:e4b`.
 
 ### Difficulty profiles
 
@@ -522,8 +522,8 @@ same path.
 | `DATABASE_PATH` | `./data/librarian.db` | Database file, relative to the project root |
 | `BACKGROUND_TASKS` | on for the default database, off otherwise | All sweeps and the watcher |
 | `LOG_LEVEL` | `info` | `debug` logs every request |
-| `OLLAMA_HOST`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_MS` | `localhost:11434`, `gemma3:4b` if unset, 120 s | Local model |
-| `OLLAMA_ADULT_MODEL`, `OLLAMA_VERIFY_MODEL`, `OLLAMA_TAG_FALLBACK_MODEL` | `gemma3:4b`, `qwen3.6:35b-a3b` | Adult check and tagging fallback |
+| `OLLAMA_HOST`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_MS` | `localhost:11434`, `gemma4:e4b` if unset, 120 s | Local model |
+| `OLLAMA_ADULT_MODEL`, `OLLAMA_VERIFY_MODEL`, `OLLAMA_TAG_FALLBACK_MODEL` | `gemma4:e4b`, `qwen4:35b-a3b` | Adult check and tagging fallback |
 | `CHAT_MODEL`, `PROFILE_MODEL`, `SUMMARY_MODEL` | `OLLAMA_MODEL` | Per-feature overrides |
 | `OCR_BACKGROUND`, `OCR_LANGUAGE`, `OCR_NICE`, `OCR_TIMEOUT_MS` | `on`, `eng+rus`, 15, 3 h | Background OCR |
 | `PROCESSOR_WORKERS`, `*_BATCH_SIZE`, `THUMBNAIL_CONCURRENCY`, `ENRICH_DELAY_MS` | see [Background tasks](#background-tasks) | Throughput |

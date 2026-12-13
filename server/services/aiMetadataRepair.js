@@ -12,11 +12,14 @@ const { db } = require('../database/init');
 const ollama = require('./ollamaClient');
 const quality = require('./metadataQuality');
 
-const PRIMARY_MODEL = process.env.OLLAMA_MODEL || 'gemma3:4b';
+const PRIMARY_MODEL = process.env.OLLAMA_MODEL || 'gemma4:e4b';
 // A different model checks the segmentation. Any second model does, so it
-// is whichever of the two installed ones is not already the primary.
+// is whichever of the two configured ones is not already the primary.
 const SECOND_OPINION = process.env.OLLAMA_SECOND_OPINION_MODEL ||
-  ['qwen3.6:35b-a3b', 'gemma3:4b'].find((m) => m !== PRIMARY_MODEL);
+  [
+    process.env.OLLAMA_VERIFY_MODEL || 'qwen4:35b-a3b',
+    process.env.OLLAMA_ADULT_MODEL || 'gemma4:e4b'
+  ].find((m) => m !== PRIMARY_MODEL);
 
 const TITLE_SCHEMA = {
   type: 'object',

@@ -8,7 +8,7 @@
  */
 
 const HOST = (process.env.OLLAMA_HOST || 'http://localhost:11434').replace(/\/$/, '');
-const MODEL = process.env.OLLAMA_MODEL || 'gemma3:4b';
+const MODEL = process.env.OLLAMA_MODEL || 'gemma4:e4b';
 const EMBED_MODEL = process.env.OLLAMA_EMBED_MODEL || 'nomic-embed-text';
 const TIMEOUT_MS = Number(process.env.OLLAMA_TIMEOUT_MS) || 120000;
 
