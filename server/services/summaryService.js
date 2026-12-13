@@ -2,7 +2,7 @@ const { db } = require('../database/init');
 const ollama = require('./ollamaClient');
 const crypto = require('crypto');
 
-const DEFAULT_MODEL = process.env.SUMMARY_MODEL || process.env.OLLAMA_MODEL || 'gemma3:4b';
+const DEFAULT_MODEL = process.env.SUMMARY_MODEL || process.env.OLLAMA_MODEL || 'gemma4:e4b';
 // Sized for a local model: a laptop can hold a far larger context than it can
 // process quickly, and quality falls off long before the window does.
 const MAX_TOKENS_PER_REQUEST = Number(process.env.SUMMARY_MAX_TOKENS) || 8000;

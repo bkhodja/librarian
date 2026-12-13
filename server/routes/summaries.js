@@ -9,7 +9,7 @@ router.get('/status', async (req, res) => {
     available,
     provider: 'ollama',
     fallback: 'extractive',
-    model: process.env.SUMMARY_MODEL || process.env.OLLAMA_MODEL || 'gemma3:4b',
+    model: process.env.SUMMARY_MODEL || process.env.OLLAMA_MODEL || 'gemma4:e4b',
     host: process.env.OLLAMA_HOST || 'http://localhost:11434'
   });
 });

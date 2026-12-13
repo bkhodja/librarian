@@ -120,7 +120,7 @@ they are unavailable and tagging falls back to keyword matching.
                                               │   page text, OCR (nice'd child), tags, embeddings, profiles
                                               ├─ Worker threads: PDF/ePUB parsing, page extraction
                                               ├─ transformers.js: multilingual embeddings (in-process)
-                                              ├─▶ Ollama :11434  (qwen3.6:35b-a3b, gemma3:4b)
+                                              ├─▶ Ollama :11434  (qwen4:35b-a3b, gemma4:e4b)
                                               ├─▶ SQLite  data/librarian.db  (catalogue, page text, FTS5, vectors, chat)
                                               └─▶ /Volumes/Storage/{Books,Magazines}  (files; deletes go to the Trash)
 ```
@@ -133,7 +133,7 @@ they are unavailable and tagging falls back to keyword matching.
 | Storage | SQLite (better-sqlite3), FTS5 full-text indexes, WAL |
 | Documents | pdf-parse, pdf.js, pdf2pic + GraphicsMagick/Ghostscript, sharp, franc |
 | OCR | Apple Vision (Swift helper in `tools/visionocr`), Tesseract.js fallback |
-| AI | Ollama (`qwen3.6:35b-a3b`, `gemma3:4b`); `@huggingface/transformers` with `paraphrase-multilingual-MiniLM-L12-v2` |
+| AI | Ollama (`qwen4:35b-a3b`, `gemma4:e4b`); `@huggingface/transformers` with `paraphrase-multilingual-MiniLM-L12-v2` |
 | Quality | Jest, GitHub Actions (tests, audit, Electron builds for macOS/Windows/Linux) |
 
 The details are in **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**:
@@ -158,11 +158,11 @@ decisions.
 
   ```bash
   brew install ollama && ollama serve
-  ollama pull qwen3.6:35b-a3b   # tagging, summaries, Ask, compare, profiles, chat (~24 GB RAM)
-  ollama pull gemma3:4b         # cheap first pass of the adult-content check
+  ollama pull qwen4:35b-a3b   # tagging, summaries, Ask, compare, profiles, chat (~24 GB RAM)
+  ollama pull gemma4:e4b      # cheap first pass of the adult-content check
   ```
 
-  On a machine that can't hold the larger model, set `OLLAMA_MODEL=gemma3:4b`;
+  On a machine that can't hold the larger model, set `OLLAMA_MODEL=gemma4:e4b`;
   everything works, with shorter, less precise answers.
 
 The embedding model (about 145 MB) downloads itself into `data/models/` on
@@ -240,7 +240,7 @@ Requests are logged only with `LOG_LEVEL=debug`.
 | `MAGAZINES_FOLDER` | `/Volumes/Storage/Magazines` | One folder per magazine (optional) |
 | `DATABASE_PATH` | `./data/librarian.db` | Point at a copy for experiments |
 | `PORT` / `HOST` | `3001` / `127.0.0.1` | `HOST=0.0.0.0` makes it reachable from other devices |
-| `OLLAMA_MODEL` | `qwen3.6:35b-a3b` | The local model for every AI feature; `CHAT_MODEL`, `PROFILE_MODEL`, `SUMMARY_MODEL` override per feature |
+| `OLLAMA_MODEL` | `qwen4:35b-a3b` | The local model for every AI feature; `CHAT_MODEL`, `PROFILE_MODEL`, `SUMMARY_MODEL` override per feature |
 | `OCR_BACKGROUND` | `on` | Read scanned books in the background |
 | `BACKGROUND_TASKS` | on for the main database | Off by default for any copy, so it isn't refilled from disk |
 | `GOOGLE_BOOKS_API_KEY` | — | Optional; raises the Google Books quota for ISBN lookups |
