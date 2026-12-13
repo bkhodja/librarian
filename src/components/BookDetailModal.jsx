@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import Combobox from './Combobox';
 import StatusNote, { useStatus } from './StatusNote';
 import AskBook from './AskBook';
 import ReadingProgress from './ReadingProgress';
 import ModalPortal from './ModalPortal';
 
-function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollectionChange, onDelete }) {
+function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollectionChange, onDelete, allTags = [] }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editedBook, setEditedBook] = useState(book || {});
   const [tags, setTags] = useState([]);
@@ -306,14 +307,22 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
     }
   };
 
-  const handleAddTag = async () => {
-    if (!newTag.trim()) return;
+  // Existing tags the box offers while typing, less those the book has.
+  const tagOptions = useMemo(() => {
+    const have = new Set(tags.map((t) => (t.name || t).toLowerCase()));
+    return allTags.filter((t) => !have.has(t.toLowerCase())).map((t) => ({ value: t, label: t }));
+  }, [allTags, tags]);
+
+  // `picked` is a suggestion chosen from the list; otherwise what was typed.
+  const handleAddTag = async (picked) => {
+    const name = (typeof picked === 'string' ? picked : newTag).trim();
+    if (!name) return;
 
     try {
       const response = await fetch(`/api/books/${book.id}/tags`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tag: newTag.trim() }),
+        body: JSON.stringify({ tag: name }),
       });
 
       if (response.ok) {
@@ -321,7 +330,7 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
         setNewTag('');
       } else {
         const detail = await response.json().catch(() => ({}));
-        metadataStatus.error(detail.error || `Could not add the tag "${newTag.trim()}"`);
+        metadataStatus.error(detail.error || `Could not add the tag "${name}"`);
       }
     } catch (error) {
       console.error('Failed to add tag:', error);
@@ -708,16 +717,19 @@ function BookDetailModal({ book, isOpen, onClose, onUpdate, onRead, onCollection
                 </div>
                 {isEditing && (
                   <div className="flex gap-2">
-                    <input
-                      type="text"
+                    <Combobox
+                      freeText
+                      className="flex-1"
+                      inputClassName="px-3 py-2 border border-hairline rounded-md focus:outline-none focus:ring-2 focus:ring-accent"
                       placeholder="Add a tag..."
-                      className="flex-1 px-3 py-2 border border-hairline rounded-md focus:outline-none focus:ring-2 focus:ring-accent"
+                      title="Add a tag — type to see the ones already in the library"
                       value={newTag}
-                      onChange={(e) => setNewTag(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleAddTag()}
+                      onChange={setNewTag}
+                      onSubmit={handleAddTag}
+                      options={tagOptions}
                     />
                     <button
-                      onClick={handleAddTag}
+                      onClick={() => handleAddTag()}
                       className="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent-hover"
                     >
                       Add

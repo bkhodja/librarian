@@ -98,6 +98,7 @@ function decorateBooks(books) {
       book.issue_sort = issued.sort;
       book.issue_number = issued.issue;
       book.issue_label = issued.label;
+      book.issue_year = issued.year;
       book.issue_estimated = issued.estimated;
     }
     if (book.thumbnail_path) {
